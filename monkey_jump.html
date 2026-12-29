@@ -1,0 +1,1530 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Скок в Джунглата</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    body, html {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0d1f16;
+      font-family: 'Fredoka', system-ui, -apple-system, sans-serif;
+    }
+
+    #game-wrapper {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, #1b4332 0%, #081c15 100%);
+    }
+
+    #game-container {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      max-width: 540px;
+      overflow: hidden;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Стилизирани игрови бутони */
+    .game-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      border-radius: 1.2rem;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+      cursor: pointer;
+    }
+
+    .game-btn:active {
+      transform: translateY(3px) scale(0.97);
+    }
+
+    .btn-play {
+      background: linear-gradient(180deg, #ffd166 0%, #f4a261 100%);
+      color: #3d1e00;
+      border: 3px solid #fff3c4;
+      box-shadow: 0 6px 0 #b35d1e, 0 12px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .btn-play:hover {
+      filter: brightness(1.06);
+    }
+
+    .btn-skins {
+      background: linear-gradient(180deg, #52b788 0%, #2d6a4f 100%);
+      color: #ffffff;
+      border: 3px solid #b7e4c7;
+      box-shadow: 0 6px 0 #1b4332, 0 12px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .btn-skins:hover {
+      filter: brightness(1.08);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.15);
+      color: #fff;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      backdrop-filter: blur(8px);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.25);
+    }
+
+    /* Плаващо съобщение за ново ниво */
+    @keyframes levelPop {
+      0% { transform: translate(-50%, -50%) scale(0.4); opacity: 0; }
+      20% { transform: translate(-50%, -50%) scale(1.15); opacity: 1; }
+      80% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+      100% { transform: translate(-50%, -65%) scale(1.1); opacity: 0; }
+    }
+
+    .level-banner {
+      animation: levelPop 1.9s ease forwards;
+      text-shadow: 0 4px 0 #1b4332, 0 10px 25px rgba(0,0,0,0.5);
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-8px); }
+    }
+
+    .animate-float {
+      animation: floatSlow 2.6s ease-in-out infinite;
+    }
+
+    .glass-panel {
+      background: rgba(15, 36, 26, 0.78);
+      backdrop-filter: blur(12px);
+      border: 2px solid rgba(183, 228, 199, 0.28);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+    }
+
+    .skin-card {
+      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .skin-card:hover {
+      transform: translateY(-3px);
+    }
+
+    .skin-card.selected {
+      border-color: #ffd166;
+      background: rgba(255, 209, 102, 0.18);
+      box-shadow: 0 0 18px rgba(255, 209, 102, 0.35);
+    }
+
+    /* Тънък скролбар за менюто със скинове */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.25);
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div id="game-wrapper">
+    <div id="game-container">
+      <!-- Основно игрово платно -->
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- HUD по време на игра -->
+      <div id="hud" class="hidden absolute top-0 left-0 right-0 p-3 flex items-start justify-between pointer-events-none z-20">
+        <div class="flex flex-col gap-1.5">
+          <div class="flex items-center gap-2 bg-black/45 backdrop-blur-md px-3 py-1.5 rounded-2xl border border-white/20 text-white shadow-lg">
+            <span class="text-xs uppercase tracking-wider text-emerald-300 font-semibold">Ниво</span>
+            <span id="hudLevel" class="text-lg font-bold text-amber-300">1</span>
+            <span class="text-white/30">|</span>
+            <span class="text-xs uppercase tracking-wider text-emerald-300 font-semibold">Точки</span>
+            <span id="hudScore" class="text-lg font-bold">0</span>
+          </div>
+          <div class="flex items-center gap-3 bg-black/40 backdrop-blur-md px-3 py-1 rounded-xl border border-white/15 text-white text-sm w-fit">
+            <span class="flex items-center gap-1" title="Банани">🍌 <b id="hudBananas" class="text-amber-300">0</b></span>
+            <span class="flex items-center gap-1" title="Рекорд">🏆 <b id="hudBest" class="text-emerald-300">0</b></span>
+            <span id="hudShield" class="hidden items-center gap-1 text-sky-300 font-bold animate-pulse">🛡️ Щит</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 pointer-events-auto">
+          <button id="btnMute" class="w-10 h-10 rounded-xl bg-black/45 hover:bg-black/65 border border-white/25 text-white flex items-center justify-center text-lg shadow-lg transition" title="Звук">
+            🔊
+          </button>
+          <button id="btnPause" class="w-10 h-10 rounded-xl bg-black/45 hover:bg-black/65 border border-white/25 text-white flex items-center justify-center text-lg shadow-lg transition" title="Пауза">
+            ⏸️
+          </button>
+        </div>
+      </div>
+
+      <!-- Банер за ново ниво -->
+      <div id="levelBanner" class="hidden absolute top-1/3 left-1/2 pointer-events-none z-30 text-center w-full px-4">
+        <div id="levelBannerText" class="level-banner text-4xl sm:text-5xl font-bold text-amber-300 tracking-wide">
+          НИВО 2!
+        </div>
+        <div id="levelBannerSub" class="text-sm sm:text-base font-semibold text-white bg-black/40 inline-block px-4 py-1 rounded-full mt-2 backdrop-blur-sm">
+          По-трудно катерене!
+        </div>
+      </div>
+
+      <!-- Мобилни контроли (показват се по време на игра) -->
+      <div id="touchControls" class="hidden absolute bottom-4 left-0 right-0 px-5 flex justify-between pointer-events-none z-20 sm:hidden">
+        <button id="touchLeft" class="pointer-events-auto w-16 h-16 rounded-full bg-white/15 active:bg-white/35 border-2 border-white/30 text-white text-2xl flex items-center justify-center backdrop-blur-sm shadow-lg">
+          ⬅️
+        </button>
+        <button id="touchRight" class="pointer-events-auto w-16 h-16 rounded-full bg-white/15 active:bg-white/35 border-2 border-white/30 text-white text-2xl flex items-center justify-center backdrop-blur-sm shadow-lg">
+          ➡️
+        </button>
+      </div>
+
+      <!-- Начален екран -->
+      <div id="startScreen" class="absolute inset-0 flex flex-col items-center justify-center p-6 z-30 bg-gradient-to-b from-black/30 via-black/40 to-black/65">
+        <div class="animate-float text-center mb-6">
+          <div class="inline-block bg-amber-400/20 border border-amber-300/50 text-amber-200 px-4 py-1 rounded-full text-xs font-bold uppercase tracking-widest mb-3">
+            Джунгла Аркада
+          </div>
+          <h1 class="text-5xl sm:text-6xl font-bold text-white drop-shadow-[0_6px_0_rgba(27,67,50,1)] leading-tight">
+            СКОК В<br><span class="text-amber-300">ДЖУНГЛАТА</span>
+          </h1>
+          <p class="text-emerald-100/90 mt-3 text-sm sm:text-base max-w-xs mx-auto">
+            Скачай от клон на клон, събирай банани и избягвай змиите, осите и кокосовите орехи!
+          </p>
+        </div>
+
+        <div class="flex flex-col gap-3 w-full max-w-xs">
+          <button id="btnStart" class="game-btn btn-play py-4 text-2xl w-full">
+            ▶ ИГРАЙ
+          </button>
+          <button id="btnOpenSkins" class="game-btn btn-skins py-3.5 text-xl w-full">
+            🐒 СКИНОВЕ
+          </button>
+        </div>
+
+        <div class="mt-7 glass-panel rounded-2xl px-4 py-3 text-xs text-emerald-100/90 text-center max-w-xs w-full">
+          <div class="font-bold text-amber-300 mb-1">Управление:</div>
+          <div>⬅️ / ➡️ или <b>A / D</b> — движение вляво и вдясно</div>
+          <div class="mt-0.5">На мобилно: бутони или докосване на екрана</div>
+        </div>
+      </div>
+
+      <!-- Екран за пауза -->
+      <div id="pauseScreen" class="hidden absolute inset-0 flex flex-col items-center justify-center p-6 z-40 bg-black/60 backdrop-blur-sm">
+        <div class="glass-panel rounded-3xl p-7 w-full max-w-xs text-center">
+          <h2 class="text-3xl font-bold text-amber-300 mb-5">ПАУЗА</h2>
+          <div class="flex flex-col gap-3">
+            <button id="btnResume" class="game-btn btn-play py-3 text-xl w-full">▶ ПРОДЪЛЖИ</button>
+            <button id="btnPauseSkins" class="game-btn btn-skins py-2.5 text-lg w-full">🐒 СКИНОВЕ</button>
+            <button id="btnRestartFromPause" class="game-btn btn-secondary py-2.5 text-base w-full">🔄 ОТНАЧАЛО</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Екран "Край на играта" -->
+      <div id="gameOverScreen" class="hidden absolute inset-0 flex flex-col items-center justify-center p-6 z-40 bg-black/65 backdrop-blur-sm">
+        <div class="glass-panel rounded-3xl p-7 w-full max-w-sm text-center">
+          <div class="text-4xl mb-2">😵‍💫</div>
+          <h2 class="text-3xl font-bold text-rose-400 mb-1">КРАЙ НА ИГРАТА</h2>
+          <p id="gameOverReason" class="text-sm text-emerald-100/80 mb-5">Падна от дървото!</p>
+
+          <div class="grid grid-cols-3 gap-2 mb-6">
+            <div class="bg-black/35 rounded-2xl p-3 border border-white/10">
+              <div class="text-[11px] uppercase text-emerald-300">Точки</div>
+              <div id="finalScore" class="text-xl font-bold text-white mt-0.5">0</div>
+            </div>
+            <div class="bg-black/35 rounded-2xl p-3 border border-white/10">
+              <div class="text-[11px] uppercase text-emerald-300">Ниво</div>
+              <div id="finalLevel" class="text-xl font-bold text-amber-300 mt-0.5">1</div>
+            </div>
+            <div class="bg-black/35 rounded-2xl p-3 border border-white/10">
+              <div class="text-[11px] uppercase text-emerald-300">Рекорд</div>
+              <div id="finalBest" class="text-xl font-bold text-emerald-300 mt-0.5">0</div>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-3">
+            <button id="btnRetry" class="game-btn btn-play py-3.5 text-xl w-full">🔄 ИГРАЙ ОТНОВО</button>
+            <button id="btnGameOverSkins" class="game-btn btn-skins py-3 text-lg w-full">🐒 СКИНОВЕ</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Меню за скинове -->
+      <div id="skinsModal" class="hidden absolute inset-0 flex flex-col items-center justify-center p-4 z-50 bg-black/75 backdrop-blur-md">
+        <div class="glass-panel rounded-3xl p-5 w-full max-w-md max-h-[90vh] flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-2xl font-bold text-amber-300 flex items-center gap-2">🐒 СКИНОВЕ</h2>
+            <button id="btnCloseSkins" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/25 text-white font-bold text-lg transition">✕</button>
+          </div>
+          <p class="text-xs text-emerald-100/80 mb-4">Избери своята маймунка! Всички скинове са готови за изпробване.</p>
+
+          <div id="skinsGrid" class="grid grid-cols-2 gap-3 overflow-y-auto pr-1 pb-2">
+            <!-- Картите със скинове се генерират динамично -->
+          </div>
+
+          <button id="btnSkinsDone" class="game-btn btn-play py-3 text-lg w-full mt-4">
+            ГОТОВО
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /*************************************************************************
+     * ЗВУКОВА СИСТЕМА (Web Audio API - без външни файлове)
+     *************************************************************************/
+    class SoundFX {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      playTone(freqStart, freqEnd, duration, type = 'sine', volume = 0.14) {
+        if (this.muted || !this.ctx) return;
+        try {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freqStart, this.ctx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), this.ctx.currentTime + duration);
+
+          gain.gain.setValueAtTime(volume, this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start();
+          osc.stop(this.ctx.currentTime + duration);
+        } catch (e) {
+          // Игнориране на аудио грешки
+        }
+      }
+
+      jump() {
+        this.playTone(230, 520, 0.16, 'triangle', 0.16);
+      }
+
+      superJump() {
+        this.playTone(300, 920, 0.32, 'sine', 0.2);
+        setTimeout(() => this.playTone(500, 1100, 0.22, 'triangle', 0.12), 70);
+      }
+
+      banana() {
+        this.playTone(620, 960, 0.12, 'sine', 0.15);
+        setTimeout(() => this.playTone(880, 1280, 0.16, 'sine', 0.12), 65);
+      }
+
+      shield() {
+        this.playTone(420, 740, 0.22, 'triangle', 0.15);
+      }
+
+      breakBranch() {
+        this.playTone(170, 65, 0.18, 'sawtooth', 0.14);
+      }
+
+      levelUp() {
+        const notes = [440, 554, 659, 880];
+        notes.forEach((n, i) => {
+          setTimeout(() => this.playTone(n, n * 1.04, 0.2, 'triangle', 0.14), i * 85);
+        });
+      }
+
+      hit() {
+        this.playTone(220, 65, 0.38, 'sawtooth', 0.18);
+      }
+    }
+
+    const sfx = new SoundFX();
+
+    /*************************************************************************
+     * ДЕФИНИЦИЯ НА СКИНОВЕТЕ
+     *************************************************************************/
+    const SKINS = [
+      {
+        id: 'classic',
+        name: 'Класическа',
+        desc: 'Кафява с червена кърпа',
+        fur: '#8B5A2B',
+        furDark: '#5D3A1A',
+        belly: '#E6BE8A',
+        eyeColor: '#111111',
+        accessory: 'bandana',
+        particleColor: '#a3e635'
+      },
+      {
+        id: 'golden',
+        name: 'Златна',
+        desc: 'Блестяща с кралска корона',
+        fur: '#F59E0B',
+        furDark: '#B45309',
+        belly: '#FEF08A',
+        eyeColor: '#291500',
+        accessory: 'crown',
+        particleColor: '#fde047'
+      },
+      {
+        id: 'ninja',
+        name: 'Нинджа',
+        desc: 'Сенчеста с червена лента',
+        fur: '#334155',
+        furDark: '#0F172A',
+        belly: '#64748B',
+        eyeColor: '#ffffff',
+        accessory: 'ninja',
+        particleColor: '#f87171'
+      },
+      {
+        id: 'cyborg',
+        name: 'Киборг',
+        desc: 'Метална със светещи очи',
+        fur: '#94A3B8',
+        furDark: '#475569',
+        belly: '#CBD5E1',
+        eyeColor: '#38BDF8',
+        accessory: 'cyborg',
+        particleColor: '#38bdf8'
+      },
+      {
+        id: 'tropical',
+        name: 'Тропическа',
+        desc: 'Тюркоазена със слънчеви очила',
+        fur: '#06B6D4',
+        furDark: '#0E7490',
+        belly: '#A5F3FC',
+        eyeColor: '#0f172a',
+        accessory: 'glasses',
+        particleColor: '#f472b6'
+      }
+    ];
+
+    /*************************************************************************
+     * ТЕМИ ЗА ФОНА (СМЕНЯТ СЕ ПО НИВА)
+     *************************************************************************/
+    const LEVEL_THEMES = [
+      { // Ниво 1: Слънчева джунгла
+        skyTop: '#38a3a5',
+        skyBottom: '#c7f9cc',
+        farTrees: '#2d6a4f',
+        midTrees: '#1b4332',
+        vines: '#40916c',
+        name: 'Слънчева джунгла'
+      },
+      { // Ниво 2: Златен залез
+        skyTop: '#e76f51',
+        skyBottom: '#f4a261',
+        farTrees: '#6b3a2e',
+        midTrees: '#3d1e1e',
+        vines: '#8a4b2a',
+        name: 'Тропически залез'
+      },
+      { // Ниво 3: Нощна джунгла
+        skyTop: '#0f172a',
+        skyBottom: '#1e3a5f',
+        farTrees: '#0c2d2d',
+        midTrees: '#061a1a',
+        vines: '#1e4d40',
+        name: 'Лунна нощ'
+      },
+      { // Ниво 4+: Мистериозна джунгла
+        skyTop: '#3b0764',
+        skyBottom: '#1e1b4b',
+        farTrees: '#2e1065',
+        midTrees: '#172554',
+        vines: '#6d28d9',
+        name: 'Мистериозна джунгла'
+      }
+    ];
+
+    /*************************************************************************
+     * ПОМОЩНА ФУНКЦИЯ ЗА РИСУВАНЕ НА МАЙМУНА (ЗА ИГРАТА И ЗА МЕНЮТО)
+     *************************************************************************/
+    function drawMonkeyCharacter(ctx, x, y, radius, skin, state = {}) {
+      const {
+        squashX = 1,
+        squashY = 1,
+        facing = 1,
+        vy = 0,
+        time = 0,
+        shield = false
+      } = state;
+
+      ctx.save();
+      ctx.translate(x, y);
+
+      // Защитен щит
+      if (shield) {
+        const pulse = 1 + Math.sin(time * 8) * 0.06;
+        ctx.beginPath();
+        ctx.arc(0, 0, radius * 1.65 * pulse, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = 'rgba(125, 211, 252, 0.85)';
+        ctx.stroke();
+      }
+
+      ctx.scale(facing * squashX, squashY);
+
+      // Опашка
+      ctx.save();
+      ctx.strokeStyle = skin.furDark;
+      ctx.lineWidth = Math.max(4, radius * 0.26);
+      ctx.lineCap = 'round';
+      const tailWag = Math.sin(time * 7 + vy * 0.01) * (radius * 0.35);
+      ctx.beginPath();
+      ctx.moveTo(-radius * 0.65, radius * 0.2);
+      ctx.bezierCurveTo(
+        -radius * 1.4, radius * 0.4 + tailWag,
+        -radius * 1.5, -radius * 0.7 - tailWag * 0.5,
+        -radius * 0.95, -radius * 0.95
+      );
+      ctx.stroke();
+      ctx.restore();
+
+      // Крака
+      ctx.fillStyle = skin.furDark;
+      const legKick = Math.max(-0.3, Math.min(0.4, vy * 0.001));
+      ctx.beginPath();
+      ctx.ellipse(-radius * 0.35, radius * 0.85 + legKick * 12, radius * 0.26, radius * 0.18, 0.3, 0, Math.PI * 2);
+      ctx.ellipse(radius * 0.35, radius * 0.85 - legKick * 12, radius * 0.26, radius * 0.18, -0.3, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Тяло
+      ctx.fillStyle = skin.fur;
+      ctx.beginPath();
+      ctx.ellipse(0, radius * 0.25, radius * 0.8, radius * 0.78, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Коремче
+      ctx.fillStyle = skin.belly;
+      ctx.beginPath();
+      ctx.ellipse(radius * 0.1, radius * 0.32, radius * 0.5, radius * 0.48, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Ръце
+      ctx.strokeStyle = skin.fur;
+      ctx.lineWidth = Math.max(4, radius * 0.28);
+      ctx.lineCap = 'round';
+      const armLift = vy < 0 ? -radius * 0.55 : radius * 0.15;
+      ctx.beginPath();
+      ctx.moveTo(-radius * 0.55, radius * 0.05);
+      ctx.lineTo(-radius * 1.05, armLift);
+      ctx.moveTo(radius * 0.55, radius * 0.05);
+      ctx.lineTo(radius * 1.05, armLift);
+      ctx.stroke();
+
+      // Уши
+      ctx.fillStyle = skin.fur;
+      ctx.beginPath();
+      ctx.arc(-radius * 0.76, -radius * 0.45, radius * 0.3, 0, Math.PI * 2);
+      ctx.arc(radius * 0.76, -radius * 0.45, radius * 0.3, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = skin.belly;
+      ctx.beginPath();
+      ctx.arc(-radius * 0.76, -radius * 0.45, radius * 0.16, 0, Math.PI * 2);
+      ctx.arc(radius * 0.76, -radius * 0.45, radius * 0.16, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Глава
+      ctx.fillStyle = skin.fur;
+      ctx.beginPath();
+      ctx.arc(0, -radius * 0.42, radius * 0.72, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Лицева маска
+      ctx.fillStyle = skin.belly;
+      ctx.beginPath();
+      ctx.ellipse(0, -radius * 0.28, radius * 0.52, radius * 0.36, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Очи
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(-radius * 0.22, -radius * 0.48, radius * 0.17, 0, Math.PI * 2);
+      ctx.arc(radius * 0.22, -radius * 0.48, radius * 0.17, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = skin.eyeColor;
+      ctx.beginPath();
+      ctx.arc(-radius * 0.18, -radius * 0.48, radius * 0.09, 0, Math.PI * 2);
+      ctx.arc(radius * 0.26, -radius * 0.48, radius * 0.09, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Усмивка
+      ctx.strokeStyle = skin.furDark;
+      ctx.lineWidth = Math.max(2, radius * 0.08);
+      ctx.beginPath();
+      ctx.arc(0.05 * radius, -radius * 0.26, radius * 0.2, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.stroke();
+
+      // АКСЕСОАРИ СПОРЕД СКИНА
+      if (skin.accessory === 'bandana') {
+        // Червена кърпа на врата
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.moveTo(-radius * 0.6, radius * 0.05);
+        ctx.quadraticCurveTo(0, radius * 0.35, radius * 0.6, radius * 0.05);
+        ctx.lineTo(radius * 0.45, radius * 0.25);
+        ctx.quadraticCurveTo(0, radius * 0.48, -radius * 0.45, radius * 0.25);
+        ctx.closePath();
+        ctx.fill();
+      } else if (skin.accessory === 'crown') {
+        // Златна корона
+        ctx.fillStyle = '#fde047';
+        ctx.strokeStyle = '#b45309';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-radius * 0.42, -radius * 1.0);
+        ctx.lineTo(-radius * 0.36, -radius * 1.42);
+        ctx.lineTo(-radius * 0.12, -radius * 1.15);
+        ctx.lineTo(0, -radius * 1.5);
+        ctx.lineTo(radius * 0.12, -radius * 1.15);
+        ctx.lineTo(radius * 0.36, -radius * 1.42);
+        ctx.lineTo(radius * 0.42, -radius * 1.0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (skin.accessory === 'ninja') {
+        // Червена лента на челото
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(-radius * 0.72, -radius * 0.82, radius * 1.44, radius * 0.24);
+        ctx.beginPath();
+        ctx.moveTo(-radius * 0.72, -radius * 0.72);
+        ctx.lineTo(-radius * 1.25, -radius * 0.52 + Math.sin(time * 10) * 5);
+        ctx.lineTo(-radius * 1.1, -radius * 0.35 + Math.sin(time * 10) * 5);
+        ctx.closePath();
+        ctx.fill();
+      } else if (skin.accessory === 'cyborg') {
+        // Светещ визьор
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.85)';
+        ctx.beginPath();
+        ctx.roundRect(-radius * 0.48, -radius * 0.62, radius * 0.96, radius * 0.28, 6);
+        ctx.fill();
+        // Антена
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(0, -radius * 1.1);
+        ctx.lineTo(0, -radius * 1.45);
+        ctx.stroke();
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(0, -radius * 1.48, radius * 0.12, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (skin.accessory === 'glasses') {
+        // Слънчеви очила
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.roundRect(-radius * 0.5, -radius * 0.64, radius * 0.42, radius * 0.3, 5);
+        ctx.roundRect(radius * 0.08, -radius * 0.64, radius * 0.42, radius * 0.3, 5);
+        ctx.fill();
+        ctx.strokeStyle = '#f472b6';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(-radius * 0.08, -radius * 0.5);
+        ctx.lineTo(radius * 0.08, -radius * 0.5);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    /*************************************************************************
+     * ОСНОВНА ЛОГИКА НА ИГРАТА
+     *************************************************************************/
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const container = document.getElementById('game-container');
+
+    let width = 420;
+    let height = 740;
+
+    function resizeCanvas() {
+      const rect = container.getBoundingClientRect();
+      width = Math.max(300, rect.width);
+      height = Math.max(480, rect.height);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // Състояние
+    const GAME_STATE = {
+      START: 'start',
+      PLAYING: 'playing',
+      PAUSED: 'paused',
+      OVER: 'over'
+    };
+
+    let state = GAME_STATE.START;
+    let selectedSkinId = localStorage.getItem('monkey_skin') || 'classic';
+    let bestScore = parseInt(localStorage.getItem('monkey_best') || '0', 10);
+    let totalBananas = 0;
+
+    let score = 0;
+    let level = 1;
+    let heightClimbed = 0;
+    let cameraY = 0;
+    let timeElapsed = 0;
+    let lastTimestamp = 0;
+
+    // Играч
+    const player = {
+      x: 200,
+      y: 500,
+      vx: 0,
+      vy: 0,
+      radius: 21,
+      facing: 1,
+      squashX: 1,
+      squashY: 1,
+      shield: false
+    };
+
+    // Обекти в света
+    let branches = [];
+    let items = [];
+    let enemies = [];
+    let particles = [];
+    let bgLeaves = [];
+
+    // Контроли
+    const keys = { left: false, right: false };
+    let pointerTargetX = null;
+
+    function getCurrentSkin() {
+      return SKINS.find(s => s.id === selectedSkinId) || SKINS[0];
+    }
+
+    function createParticles(x, y, color, count = 10, speed = 150) {
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const mag = speed * (0.3 + Math.random() * 0.7);
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * mag,
+          vy: Math.sin(angle) * mag - 40,
+          life: 0.45 + Math.random() * 0.35,
+          maxLife: 0.8,
+          size: 3 + Math.random() * 4,
+          color
+        });
+      }
+    }
+
+    function initBackgroundLeaves() {
+      bgLeaves = [];
+      for (let i = 0; i < 16; i++) {
+        bgLeaves.push({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          size: 8 + Math.random() * 14,
+          speedY: 18 + Math.random() * 24,
+          drift: Math.random() * Math.PI * 2,
+          color: i % 2 === 0 ? 'rgba(116, 198, 157, 0.28)' : 'rgba(216, 243, 220, 0.2)'
+        });
+      }
+    }
+
+    function generateBranch(y, forceSafe = false) {
+      const difficulty = Math.min(level, 10);
+      const minW = Math.max(58, 96 - difficulty * 4);
+      const maxW = Math.max(76, 128 - difficulty * 4.5);
+      const w = forceSafe ? 120 : (minW + Math.random() * (maxW - minW));
+      const x = forceSafe ? (width / 2 - w / 2) : (18 + Math.random() * (width - w - 36));
+
+      let type = 'normal';
+      if (!forceSafe) {
+        const r = Math.random();
+        const breakChance = Math.min(0.28, 0.08 + difficulty * 0.025);
+        const moveChance = Math.min(0.32, 0.05 + difficulty * 0.032);
+        const spikeChance = level >= 2 ? Math.min(0.18, 0.03 + (level - 2) * 0.025) : 0;
+
+        if (r < breakChance) type = 'breakable';
+        else if (r < breakChance + moveChance) type = 'moving';
+        else if (r < breakChance + moveChance + spikeChance) type = 'spiked';
+      }
+
+      const branch = {
+        x,
+        y,
+        w,
+        h: 16,
+        type,
+        dir: Math.random() < 0.5 ? -1 : 1,
+        speed: 50 + difficulty * 14 + Math.random() * 35,
+        broken: false,
+        fallVy: 0,
+        hasSpring: !forceSafe && type === 'normal' && Math.random() < 0.11,
+        hasSnake: !forceSafe && level >= 2 && type === 'normal' && !this.hasSpring && Math.random() < Math.min(0.2, 0.05 + level * 0.02)
+      };
+
+      // Змията не трябва да е на същия клон с пружина
+      if (branch.hasSpring) branch.hasSnake = false;
+
+      // Банани и щитове
+      if (!forceSafe && type !== 'spiked' && Math.random() < 0.36) {
+        const isShield = !player.shield && Math.random() < 0.08;
+        items.push({
+          x: x + w / 2,
+          y: y - 26,
+          type: isShield ? 'shield' : 'banana',
+          collected: false,
+          bob: Math.random() * Math.PI * 2
+        });
+      }
+
+      // Летяща оса (от ниво 2)
+      if (!forceSafe && level >= 2 && Math.random() < Math.min(0.24, 0.06 + (level - 2) * 0.03)) {
+        enemies.push({
+          type: 'wasp',
+          x: 40 + Math.random() * (width - 80),
+          y: y - 55,
+          baseY: y - 55,
+          dir: Math.random() < 0.5 ? -1 : 1,
+          speed: 75 + difficulty * 15,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+
+      return branch;
+    }
+
+    function resetGame() {
+      score = 0;
+      level = 1;
+      heightClimbed = 0;
+      totalBananas = 0;
+      cameraY = 0;
+      particles = [];
+      items = [];
+      enemies = [];
+      branches = [];
+
+      initBackgroundLeaves();
+
+      // Стартов клон
+      branches.push(generateBranch(height - 90, true));
+
+      // Първоначални клони нагоре
+      let curY = height - 180;
+      while (curY > -height) {
+        branches.push(generateBranch(curY, false));
+        curY -= 72 + Math.random() * 28;
+      }
+
+      player.x = width / 2;
+      player.y = height - 135;
+      player.vx = 0;
+      player.vy = -520;
+      player.facing = 1;
+      player.squashX = 1;
+      player.squashY = 1;
+      player.shield = false;
+
+      updateHUD();
+    }
+
+    function showLevelBanner(newLevel) {
+      const banner = document.getElementById('levelBanner');
+      const text = document.getElementById('levelBannerText');
+      const sub = document.getElementById('levelBannerSub');
+      const theme = LEVEL_THEMES[(newLevel - 1) % LEVEL_THEMES.length];
+
+      text.textContent = `НИВО ${newLevel}!`;
+      sub.textContent = theme.name;
+      banner.classList.remove('hidden');
+
+      // Рестарт на CSS анимацията
+      text.style.animation = 'none';
+      void text.offsetWidth;
+      text.style.animation = '';
+
+      setTimeout(() => {
+        banner.classList.add('hidden');
+      }, 1900);
+    }
+
+    function updateHUD() {
+      document.getElementById('hudLevel').textContent = level;
+      document.getElementById('hudScore').textContent = score;
+      document.getElementById('hudBananas').textContent = totalBananas;
+      document.getElementById('hudBest').textContent = bestScore;
+      const shieldEl = document.getElementById('hudShield');
+      if (player.shield) {
+        shieldEl.classList.remove('hidden');
+        shieldEl.classList.add('flex');
+      } else {
+        shieldEl.classList.add('hidden');
+        shieldEl.classList.remove('flex');
+      }
+    }
+
+    function triggerGameOver(reason) {
+      if (state === GAME_STATE.OVER) return;
+      state = GAME_STATE.OVER;
+      sfx.hit();
+
+      if (score > bestScore) {
+        bestScore = score;
+        localStorage.setItem('monkey_best', bestScore.toString());
+      }
+
+      document.getElementById('hud').classList.add('hidden');
+      document.getElementById('touchControls').classList.add('hidden');
+      document.getElementById('finalScore').textContent = score;
+      document.getElementById('finalLevel').textContent = level;
+      document.getElementById('finalBest').textContent = bestScore;
+      document.getElementById('gameOverReason').textContent = reason;
+      document.getElementById('gameOverScreen').classList.remove('hidden');
+    }
+
+    /*************************************************************************
+     * ОБНОВЯВАНЕ НА ФИЗИКАТА
+     *************************************************************************/
+    function update(dt) {
+      timeElapsed += dt;
+
+      // Падащи фонови листа
+      for (const l of bgLeaves) {
+        l.y += l.speedY * dt;
+        l.x += Math.sin(timeElapsed * 1.5 + l.drift) * 14 * dt;
+        if (l.y > height + 20) {
+          l.y = -20;
+          l.x = Math.random() * width;
+        }
+      }
+
+      if (state !== GAME_STATE.PLAYING) return;
+
+      const skin = getCurrentSkin();
+
+      // Хоризонтално движение
+      const moveSpeed = 340;
+      if (keys.left && !keys.right) {
+        player.vx = -moveSpeed;
+        player.facing = -1;
+      } else if (keys.right && !keys.left) {
+        player.vx = moveSpeed;
+        player.facing = 1;
+      } else if (pointerTargetX !== null) {
+        const diff = pointerTargetX - player.x;
+        if (Math.abs(diff) > 10) {
+          player.vx = Math.sign(diff) * Math.min(moveSpeed, Math.abs(diff) * 7);
+          player.facing = diff > 0 ? 1 : -1;
+        } else {
+          player.vx *= 0.7;
+        }
+      } else {
+        player.vx *= 0.82;
+      }
+
+      player.x += player.vx * dt;
+
+      // Преминаване през левия/десния край (тип Doodle Jump)
+      if (player.x < -player.radius) player.x = width + player.radius;
+      if (player.x > width + player.radius) player.x = -player.radius;
+
+      // Гравитация
+      const gravity = 1180;
+      player.vy += gravity * dt;
+      player.y += player.vy * dt;
+
+      // Плавно връщане на squash/stretch
+      player.squashX += (1 - player.squashX) * 10 * dt;
+      player.squashY += (1 - player.squashY) * 10 * dt;
+
+      // Проверка за сблъсък с клони (само при падане надолу)
+      if (player.vy > 0) {
+        for (const b of branches) {
+          if (b.broken) continue;
+          const withinX = player.x + player.radius * 0.6 > b.x && player.x - player.radius * 0.6 < b.x + b.w;
+          const feetY = player.y + player.radius * 0.9;
+          const prevFeetY = feetY - player.vy * dt;
+
+          if (withinX && prevFeetY <= b.y + 8 && feetY >= b.y - 2) {
+            if (b.type === 'spiked') {
+              if (player.shield) {
+                player.shield = false;
+                player.vy = -640;
+                sfx.shield();
+                createParticles(player.x, player.y, '#38bdf8', 14);
+                updateHUD();
+              } else {
+                triggerGameOver('Стъпи на бодлив клон!');
+                return;
+              }
+            } else if (b.type === 'breakable') {
+              b.broken = true;
+              b.fallVy = 90;
+              sfx.breakBranch();
+              createParticles(b.x + b.w / 2, b.y, '#8d6e63', 12);
+              player.vy = -610;
+              player.squashX = 1.25;
+              player.squashY = 0.78;
+            } else if (b.hasSpring) {
+              player.vy = -960;
+              player.squashX = 0.7;
+              player.squashY = 1.4;
+              sfx.superJump();
+              createParticles(b.x + b.w / 2, b.y, '#4ade80', 16, 220);
+            } else {
+              player.vy = -635;
+              player.squashX = 1.22;
+              player.squashY = 0.8;
+              sfx.jump();
+              createParticles(player.x, b.y, skin.particleColor, 6, 100);
+            }
+            break;
+          }
+        }
+      }
+
+      // Камерата следва маймуната нагоре
+      const scrollThreshold = height * 0.42;
+      if (player.y < scrollThreshold) {
+        const diff = scrollThreshold - player.y;
+        player.y = scrollThreshold;
+        cameraY += diff;
+        heightClimbed += diff;
+
+        const newScore = Math.floor(heightClimbed / 6) + totalBananas * 25;
+        if (newScore > score) {
+          score = newScore;
+        }
+
+        // Проверка за ново ниво (на всеки 350 точки)
+        const expectedLevel = Math.floor(score / 350) + 1;
+        if (expectedLevel > level) {
+          level = expectedLevel;
+          sfx.levelUp();
+          showLevelBanner(level);
+        }
+
+        for (const b of branches) b.y += diff;
+        for (const it of items) it.y += diff;
+        for (const en of enemies) {
+          en.y += diff;
+          if (en.baseY !== undefined) en.baseY += diff;
+        }
+        for (const p of particles) p.y += diff;
+      }
+
+      // Движение на клоните
+      for (const b of branches) {
+        if (b.type === 'moving' && !b.broken) {
+          b.x += b.dir * b.speed * dt;
+          if (b.x < 12) {
+            b.x = 12;
+            b.dir = 1;
+          } else if (b.x + b.w > width - 12) {
+            b.x = width - 12 - b.w;
+            b.dir = -1;
+          }
+        }
+        if (b.broken) {
+          b.fallVy += 900 * dt;
+          b.y += b.fallVy * dt;
+        }
+      }
+
+      // Сблъсък със змии на клоните
+      for (const b of branches) {
+        if (b.hasSnake && !b.broken) {
+          const sx = b.x + b.w / 2;
+          const sy = b.y - 10;
+          const dist = Math.hypot(player.x - sx, player.y - sy);
+          if (dist < player.radius + 14) {
+            if (player.shield) {
+              player.shield = false;
+              b.hasSnake = false;
+              player.vy = -640;
+              sfx.shield();
+              createParticles(sx, sy, '#38bdf8', 14);
+              updateHUD();
+            } else {
+              triggerGameOver('Ухапа те змия в клоните!');
+              return;
+            }
+          }
+        }
+      }
+
+      // Събиране на предмети
+      for (const it of items) {
+        if (it.collected) continue;
+        it.bob += dt * 4;
+        const dist = Math.hypot(player.x - it.x, player.y - it.y);
+        if (dist < player.radius + 18) {
+          it.collected = true;
+          if (it.type === 'banana') {
+            totalBananas++;
+            score += 25;
+            sfx.banana();
+            createParticles(it.x, it.y, '#fde047', 10, 140);
+          } else if (it.type === 'shield') {
+            player.shield = true;
+            sfx.shield();
+            createParticles(it.x, it.y, '#38bdf8', 14, 160);
+          }
+          updateHUD();
+        }
+      }
+
+      // Обновяване на врагове (оси и падащи кокосови орехи)
+      if (level >= 3 && Math.random() < 0.008 * Math.min(level - 1, 5)) {
+        enemies.push({
+          type: 'coconut',
+          x: 24 + Math.random() * (width - 48),
+          y: -30,
+          vy: 230 + level * 22
+        });
+      }
+
+      for (const en of enemies) {
+        if (en.type === 'wasp') {
+          en.x += en.dir * en.speed * dt;
+          en.phase += dt * 5;
+          en.y = en.baseY + Math.sin(en.phase) * 18;
+          if (en.x < 24) en.dir = 1;
+          if (en.x > width - 24) en.dir = -1;
+        } else if (en.type === 'coconut') {
+          en.y += en.vy * dt;
+        }
+
+        const dist = Math.hypot(player.x - en.x, player.y - en.y);
+        if (dist < player.radius + 14) {
+          if (player.shield) {
+            player.shield = false;
+            en.y = height + 200; // Премахване
+            sfx.shield();
+            createParticles(player.x, player.y, '#38bdf8', 16);
+            updateHUD();
+          } else {
+            const msg = en.type === 'wasp' ? 'Ужили те дива оса!' : 'Удари те падащ кокосов орех!';
+            triggerGameOver(msg);
+            return;
+          }
+        }
+      }
+
+      // Генериране на нови клони отгоре
+      let highestY = height;
+      for (const b of branches) {
+        if (b.y < highestY) highestY = b.y;
+      }
+      while (highestY > -120) {
+        const gap = Math.min(118, 72 + level * 4.5) + Math.random() * 24;
+        highestY -= gap;
+        branches.push(generateBranch(highestY, false));
+      }
+
+      // Почистване на обекти извън екрана
+      branches = branches.filter(b => b.y < height + 120);
+      items = items.filter(it => !it.collected && it.y < height + 80);
+      enemies = enemies.filter(en => en.y < height + 120);
+
+      // Частици
+      for (const p of particles) {
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vy += 380 * dt;
+        p.life -= dt;
+      }
+      particles = particles.filter(p => p.life > 0);
+
+      // Проверка за падане
+      if (player.y - player.radius > height + 25) {
+        triggerGameOver('Падна от високото дърво!');
+        return;
+      }
+
+      updateHUD();
+    }
+
+    /*************************************************************************
+     * РИСУВАНЕ НА СЦЕНАТА
+     *************************************************************************/
+    function drawBackground() {
+      const theme = LEVEL_THEMES[(level - 1) % LEVEL_THEMES.length];
+
+      // Небе
+      const grad = ctx.createLinearGradient(0, 0, 0, height);
+      grad.addColorStop(0, theme.skyTop);
+      grad.addColorStop(1, theme.skyBottom);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, width, height);
+
+      // Далечни силуети на дървета (паралакс)
+      const offset1 = (cameraY * 0.12) % 240;
+      ctx.fillStyle = theme.farTrees;
+      for (let i = 0; i < 4; i++) {
+        const tx = i * (width / 3) - 20;
+        ctx.fillRect(tx, 0, 42, height);
+        ctx.beginPath();
+        ctx.arc(tx + 21, offset1 + i * 90, 65, 0, Math.PI * 2);
+        ctx.arc(tx + 21, offset1 + i * 90 + 240, 65, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Близки стволове и лиани
+      ctx.fillStyle = theme.midTrees;
+      ctx.fillRect(0, 0, 14, height);
+      ctx.fillRect(width - 14, 0, 14, height);
+
+      // Лиани
+      ctx.strokeStyle = theme.vines;
+      ctx.lineWidth = 4;
+      for (let i = 0; i < 3; i++) {
+        const vx = width * (0.2 + i * 0.3);
+        ctx.beginPath();
+        ctx.moveTo(vx, 0);
+        ctx.quadraticCurveTo(vx + Math.sin(timeElapsed + i) * 20, height * 0.5, vx - 10, height);
+        ctx.stroke();
+      }
+
+      // Плаващи листа
+      for (const l of bgLeaves) {
+        ctx.save();
+        ctx.translate(l.x, l.y);
+        ctx.rotate(timeElapsed + l.drift);
+        ctx.fillStyle = l.color;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, l.size, l.size * 0.45, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function draw() {
+      drawBackground();
+
+      // Клони
+      for (const b of branches) {
+        ctx.save();
+        ctx.translate(b.x, b.y);
+
+        if (b.type === 'breakable') {
+          ctx.fillStyle = '#795548';
+          ctx.strokeStyle = '#3e2723';
+        } else if (b.type === 'moving') {
+          ctx.fillStyle = '#2d6a4f';
+          ctx.strokeStyle = '#b7e4c7';
+        } else if (b.type === 'spiked') {
+          ctx.fillStyle = '#4a1d1f';
+          ctx.strokeStyle = '#ef4444';
+        } else {
+          ctx.fillStyle = '#6d4c41';
+          ctx.strokeStyle = '#3e2723';
+        }
+
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(0, 0, b.w, b.h, 8);
+        ctx.fill();
+        ctx.stroke();
+
+        // Мъх / листа отгоре на нормалните клони
+        if (b.type === 'normal' || b.type === 'moving') {
+          ctx.fillStyle = b.type === 'moving' ? '#74c69d' : '#52b788';
+          ctx.beginPath();
+          ctx.roundRect(4, -2, b.w - 8, 6, 4);
+          ctx.fill();
+        }
+
+        // Пукнатина за чуплив клон
+        if (b.type === 'breakable') {
+          ctx.strokeStyle = '#2c1810';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(b.w * 0.45, 0);
+          ctx.lineTo(b.w * 0.52, b.h * 0.6);
+          ctx.lineTo(b.w * 0.42, b.h);
+          ctx.stroke();
+        }
+
+        // Бодли
+        if (b.type === 'spiked') {
+          ctx.fillStyle = '#f87171';
+          const count = Math.floor(b.w / 18);
+          for (let i = 0; i < count; i++) {
+            const sx = 10 + i * 16;
+            ctx.beginPath();
+            ctx.moveTo(sx - 5, 0);
+            ctx.lineTo(sx, -11);
+            ctx.lineTo(sx + 5, 0);
+            ctx.closePath();
+            ctx.fill();
+          }
+        }
+
+        // Пружина / лиана-батут
+        if (b.hasSpring) {
+          ctx.fillStyle = '#4ade80';
+          ctx.strokeStyle = '#14532d';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(b.w / 2 - 14, -9, 28, 9, 4);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        // Змия
+        if (b.hasSnake) {
+          ctx.font = '24px serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'bottom';
+          ctx.fillText('🐍', b.w / 2 + Math.sin(timeElapsed * 4) * 5, 3);
+        }
+
+        ctx.restore();
+      }
+
+      // Предмети (банани, щитове)
+      for (const it of items) {
+        if (it.collected) continue;
+        const bobY = Math.sin(it.bob) * 5;
+        ctx.font = '26px serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(it.type === 'banana' ? '🍌' : '🛡️', it.x, it.y + bobY);
+      }
+
+      // Врагове
+      for (const en of enemies) {
+        ctx.font = '28px serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        if (en.type === 'wasp') {
+          ctx.save();
+          ctx.translate(en.x, en.y);
+          if (en.dir < 0) ctx.scale(-1, 1);
+          ctx.fillText('🐝', 0, 0);
+          ctx.restore();
+        } else {
+          ctx.fillText('🥥', en.x, en.y);
+        }
+      }
+
+      // Частици
+      for (const p of particles) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Маймуната
+      drawMonkeyCharacter(ctx, player.x, player.y, player.radius, getCurrentSkin(), {
+        squashX: player.squashX,
+        squashY: player.squashY,
+        facing: player.facing,
+        vy: player.vy,
+        time: timeElapsed,
+        shield: player.shield
+      });
+    }
+
+    function gameLoop(timestamp) {
+      if (!lastTimestamp) lastTimestamp = timestamp;
+      const dt = Math.min(0.033, (timestamp - lastTimestamp) / 1000);
+      lastTimestamp = timestamp;
+
+      update(dt);
+      draw();
+      requestAnimationFrame(gameLoop);
+    }
+
+    /*************************************************************************
+     * UI СЪБИТИЯ И МЕНЮ ЗА СКИНОВЕ
+     *************************************************************************/
+    function renderSkinsGrid() {
+      const grid = document.getElementById('skinsGrid');
+      grid.innerHTML = '';
+
+      SKINS.forEach(skin => {
+        const isSelected = skin.id === selectedSkinId;
+        const card = document.createElement('button');
+        card.className = `skin-card text-left rounded-2xl p-3 border-2 flex flex-col items-center gap-2 ${
+          isSelected ? 'selected' : 'border-white/15 bg-black/30 hover:bg-black/45'
+        }`;
+
+        // Преглед на скина на мини Canvas
+        const preview = document.createElement('canvas');
+        preview.width = 100;
+        preview.height = 96;
+        preview.className = 'w-20 h-20';
+        const pctx = preview.getContext('2d');
+        drawMonkeyCharacter(pctx, 50, 56, 20, skin, { time: 0.4, facing: 1 });
+
+        const info = document.createElement('div');
+        info.className = 'text-center';
+        info.innerHTML = `
+          <div class="font-bold text-white text-sm">${skin.name}</div>
+          <div class="text-[11px] text-emerald-100/75 leading-tight mt-0.5">${skin.desc}</div>
+          <div class="mt-2 inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+            isSelected ? 'bg-amber-400 text-amber-950' : 'bg-white/15 text-white'
+          }">
+            ${isSelected ? '✓ ИЗБРАН' : 'ИЗБЕРИ'}
+          </div>
+        `;
+
+        card.appendChild(preview);
+        card.appendChild(info);
+
+        card.addEventListener('click', () => {
+          selectedSkinId = skin.id;
+          localStorage.setItem('monkey_skin', skin.id);
+          sfx.banana();
+          renderSkinsGrid();
+        });
+
+        grid.appendChild(card);
+      });
+    }
+
+    function openSkinsModal() {
+      renderSkinsGrid();
+      document.getElementById('skinsModal').classList.remove('hidden');
+    }
+
+    function closeSkinsModal() {
+      document.getElementById('skinsModal').classList.add('hidden');
+    }
+
+    function startGame() {
+      sfx.init();
+      resetGame();
+      state = GAME_STATE.PLAYING;
+      document.getElementById('startScreen').classList.add('hidden');
+      document.getElementById('gameOverScreen').classList.add('hidden');
+      document.getElementById('pauseScreen').classList.add('hidden');
+      document.getElementById('hud').classList.remove('hidden');
+      document.getElementById('touchControls').classList.remove('hidden');
+      sfx.jump();
+    }
+
+    document.getElementById('btnStart').addEventListener('click', startGame);
+    document.getElementById('btnRetry').addEventListener('click', startGame);
+    document.getElementById('btnRestartFromPause').addEventListener('click', startGame);
+
+    document.getElementById('btnOpenSkins').addEventListener('click', openSkinsModal);
+    document.getElementById('btnGameOverSkins').addEventListener('click', openSkinsModal);
+    document.getElementById('btnPauseSkins').addEventListener('click', openSkinsModal);
+    document.getElementById('btnCloseSkins').addEventListener('click', closeSkinsModal);
+    document.getElementById('btnSkinsDone').addEventListener('click', closeSkinsModal);
+
+    document.getElementById('btnMute').addEventListener('click', () => {
+      sfx.init();
+      sfx.muted = !sfx.muted;
+      document.getElementById('btnMute').textContent = sfx.muted ? '🔇' : '🔊';
+    });
+
+    document.getElementById('btnPause').addEventListener('click', () => {
+      if (state === GAME_STATE.PLAYING) {
+        state = GAME_STATE.PAUSED;
+        document.getElementById('pauseScreen').classList.remove('hidden');
+      }
+    });
+
+    document.getElementById('btnResume').addEventListener('click', () => {
+      if (state === GAME_STATE.PAUSED) {
+        state = GAME_STATE.PLAYING;
+        document.getElementById('pauseScreen').classList.add('hidden');
+      }
+    });
+
+    // Клавиатура
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+    });
+
+    // Тъч бутони
+    const touchLeft = document.getElementById('touchLeft');
+    const touchRight = document.getElementById('touchRight');
+
+    touchLeft.addEventListener('touchstart', (e) => { e.preventDefault(); keys.left = true; });
+    touchLeft.addEventListener('touchend', (e) => { e.preventDefault(); keys.left = false; });
+    touchRight.addEventListener('touchstart', (e) => { e.preventDefault(); keys.right = true; });
+    touchRight.addEventListener('touchend', (e) => { e.preventDefault(); keys.right = false; });
+
+    // Докосване/влачене директно по платното
+    canvas.addEventListener('pointerdown', (e) => {
+      if (state !== GAME_STATE.PLAYING) return;
+      const rect = canvas.getBoundingClientRect();
+      pointerTargetX = e.clientX - rect.left;
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (state !== GAME_STATE.PLAYING || pointerTargetX === null) return;
+      const rect = canvas.getBoundingClientRect();
+      pointerTargetX = e.clientX - rect.left;
+    });
+    canvas.addEventListener('pointerup', () => { pointerTargetX = null; });
+    canvas.addEventListener('pointercancel', () => { pointerTargetX = null; });
+
+    // Стартиране на цикъла
+    window.onload = function () {
+      initBackgroundLeaves();
+      resetGame();
+      state = GAME_STATE.START;
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>

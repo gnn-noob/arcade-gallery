@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>МОЯТА АРКАДНА ГАЛЕРИЯ</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background-color: #060913;
+      color: #f8fafc;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+    }
+
+    .font-display {
+      font-family: 'Russo One', 'Inter', sans-serif;
+      letter-spacing: 0.04em;
+    }
+
+    /* Анимиран ретро-футуристичен фон с неонова мрежа */
+    .arcade-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 18% 12%, rgba(16, 185, 129, 0.14), transparent 38%),
+        radial-gradient(circle at 84% 18%, rgba(244, 63, 94, 0.14), transparent 40%),
+        radial-gradient(circle at 50% 85%, rgba(56, 189, 248, 0.16), transparent 45%),
+        #060913;
+    }
+
+    .retro-grid {
+      position: absolute;
+      inset: -40% -50% 0 -50%;
+      background-image:
+        linear-gradient(to right, rgba(56, 189, 248, 0.12) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(56, 189, 248, 0.12) 1px, transparent 1px);
+      background-size: 64px 64px;
+      transform: perspective(600px) rotateX(62deg);
+      transform-origin: center top;
+      animation: gridMove 16s linear infinite;
+      mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.05), rgba(0, 0, 0, 0.65) 45%, transparent 92%);
+      -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.05), rgba(0, 0, 0, 0.65) 45%, transparent 92%);
+    }
+
+    @keyframes gridMove {
+      from { background-position: 0 0; }
+      to { background-position: 0 64px; }
+    }
+
+    /* Стъклени панели и карти */
+    .glass-card {
+      background: rgba(13, 19, 34, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.28s ease,
+                  border-color 0.28s ease;
+    }
+
+    .glass-card:hover {
+      transform: translateY(-8px);
+    }
+
+    .card-jungle:hover {
+      border-color: rgba(74, 222, 128, 0.7);
+      box-shadow: 0 20px 45px -12px rgba(16, 185, 129, 0.35), 0 0 25px rgba(250, 204, 21, 0.15);
+    }
+
+    .card-zombie:hover {
+      border-color: rgba(244, 63, 94, 0.7);
+      box-shadow: 0 20px 45px -12px rgba(225, 29, 72, 0.38), 0 0 25px rgba(132, 204, 22, 0.15);
+    }
+
+    .card-moon:hover {
+      border-color: rgba(56, 189, 248, 0.75);
+      box-shadow: 0 20px 45px -12px rgba(14, 165, 233, 0.4), 0 0 25px rgba(168, 85, 247, 0.2);
+    }
+
+    .placeholder-card {
+      background: rgba(15, 23, 42, 0.42);
+      border: 2px dashed rgba(148, 163, 184, 0.35);
+      transition: border-color 0.25s ease, background 0.25s ease, transform 0.25s ease;
+    }
+
+    .placeholder-card:hover {
+      border-color: rgba(56, 189, 248, 0.6);
+      background: rgba(15, 23, 42, 0.65);
+      transform: translateY(-4px);
+    }
+
+    /* Филтър бутони */
+    .filter-btn {
+      transition: all 0.2s ease;
+      cursor: pointer;
+    }
+
+    .filter-btn.active {
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      color: #ffffff;
+      border-color: rgba(125, 211, 252, 0.8);
+      box-shadow: 0 0 20px rgba(14, 165, 233, 0.4);
+    }
+
+    /* Бутон ИГРАЙ */
+    .play-btn {
+      transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.2s ease;
+    }
+
+    .play-btn:hover {
+      filter: brightness(1.1);
+      transform: scale(1.02);
+    }
+
+    .play-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* Анимация за модалния прозорец */
+    @keyframes modalIn {
+      from { opacity: 0; transform: scale(0.92) translateY(14px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .modal-animate {
+      animation: modalIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .card-illustration svg {
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .glass-card:hover .card-illustration svg {
+      transform: scale(1.06);
+    }
+
+    /* Скролбар */
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #060913;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.5);
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body>
+  <!-- Анимиран фон -->
+  <div class="arcade-bg" aria-hidden="true">
+    <div class="retro-grid"></div>
+  </div>
+
+  <!-- Основно съдържание -->
+  <div class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12 min-h-screen flex flex-col">
+
+    <!-- ХЕДЪР -->
+    <header class="text-center mb-10 sm:mb-12">
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-sky-500/15 border border-sky-400/35 text-sky-300 text-xs font-bold uppercase tracking-[0.2em] mb-4">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        Личен Гейм Портал • v1.0
+      </div>
+
+      <h1 class="font-display text-4xl sm:text-5xl md:text-6xl text-transparent bg-clip-text bg-gradient-to-r from-sky-300 via-white to-amber-300 drop-shadow-[0_4px_24px_rgba(56,189,248,0.35)] leading-tight">
+        МОЯТА АРКАДНА ГАЛЕРИЯ
+      </h1>
+
+      <p class="mt-4 text-slate-300 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
+        Колекция от авторски 2D и 3D браузър игри, създадени директно в един файл. Избери заглавие, виж контролите и стартирай приключението веднага!
+      </p>
+
+      <!-- Мини статистика -->
+      <div class="mt-6 flex flex-wrap items-center justify-center gap-3 text-xs sm:text-sm">
+        <div class="px-4 py-1.5 rounded-xl bg-slate-900/70 border border-white/10 text-slate-200">
+          🎮 <strong class="text-sky-300">3</strong> налични игри
+        </div>
+        <div class="px-4 py-1.5 rounded-xl bg-slate-900/70 border border-white/10 text-slate-200">
+          🕹️ <strong class="text-emerald-300">2D</strong> и <strong class="text-rose-300">3D</strong> жанрове
+        </div>
+        <div class="px-4 py-1.5 rounded-xl bg-slate-900/70 border border-white/10 text-slate-200">
+          📱 Компютър и телефон
+        </div>
+      </div>
+    </header>
+
+    <!-- ФИЛТРИ И ТЪРСЕНЕ -->
+    <section class="mb-8 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
+      <div class="flex flex-wrap items-center gap-2" role="tablist" aria-label="Филтри по жанр">
+        <button data-filter="all" class="filter-btn active px-4 py-2 rounded-xl border border-white/15 bg-slate-900/65 text-slate-200 text-xs sm:text-sm font-bold">
+          Всички (3)
+        </button>
+        <button data-filter="2d" class="filter-btn px-4 py-2 rounded-xl border border-white/15 bg-slate-900/65 text-slate-200 text-xs sm:text-sm font-bold">
+          2D Аркада (2)
+        </button>
+        <button data-filter="3d" class="filter-btn px-4 py-2 rounded-xl border border-white/15 bg-slate-900/65 text-slate-200 text-xs sm:text-sm font-bold">
+          3D Екшън (1)
+        </button>
+      </div>
+
+      <div class="relative w-full sm:w-72">
+        <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm pointer-events-none">🔍</span>
+        <input
+          id="searchInput"
+          type="text"
+          placeholder="Търси игра по име или жанр..."
+          class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-900/75 border border-white/15 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-sky-400 focus:ring-2 focus:ring-sky-400/25 transition"
+        />
+      </div>
+    </section>
+
+    <!-- МРЕЖА С КАРТИ -->
+    <main id="gamesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-7 flex-1">
+      <!-- Картите се генерират динамично чрез JavaScript -->
+    </main>
+
+    <!-- Съобщение при липса на резултати -->
+    <div id="emptyState" class="hidden text-center py-16 glass-card rounded-3xl mt-4">
+      <div class="text-4xl mb-2">🕵️</div>
+      <p class="text-lg font-bold text-white">Няма намерени игри</p>
+      <p class="text-sm text-slate-400 mt-1">Опитай с друга дума за търсене или избери „Всички“.</p>
+    </div>
+
+    <!-- ФУТЪР -->
+    <footer class="mt-14 pt-6 border-t border-white/10 text-center text-xs sm:text-sm text-slate-400 flex flex-col sm:flex-row items-center justify-between gap-2">
+      <div>© 2026 МОЯТА АРКАДНА ГАЛЕРИЯ • Създадено за забавление</div>
+      <div class="text-slate-500">Забележка: Дръж всички HTML файлове в една папка, за да работят директните връзки.</div>
+    </footer>
+  </div>
+
+  <!-- МОДАЛЕН ПРОЗОРЕЦ ЗА ДЕТАЙЛИ -->
+  <div id="detailsModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md">
+    <div class="modal-animate glass-card rounded-3xl max-w-2xl w-full overflow-hidden border border-white/20 shadow-2xl max-h-[92vh] flex flex-col">
+      <!-- Горна илюстрация -->
+      <div id="modalArt" class="relative h-44 sm:h-52 w-full overflow-hidden shrink-0">
+        <button id="btnCloseModal" class="absolute top-3.5 right-3.5 z-10 w-10 h-10 rounded-full bg-black/60 hover:bg-black/85 border border-white/25 text-white text-lg font-bold flex items-center justify-center transition cursor-pointer" aria-label="Затвори">
+          ✕
+        </button>
+      </div>
+
+      <!-- Тяло на модала -->
+      <div class="p-6 sm:p-7 overflow-y-auto">
+        <div class="flex flex-wrap items-center gap-2 mb-2">
+          <span id="modalGenreBadge" class="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider"></span>
+          <span id="modalFileBadge" class="px-2.5 py-1 rounded-full text-xs font-mono bg-slate-800 text-slate-300 border border-white/10"></span>
+        </div>
+
+        <h2 id="modalTitle" class="font-display text-2xl sm:text-3xl text-white mb-3"></h2>
+        <p id="modalDesc" class="text-slate-300 text-sm sm:text-base leading-relaxed mb-6"></p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+          <div class="bg-slate-900/75 rounded-2xl p-4 border border-white/10">
+            <h3 class="text-xs uppercase tracking-widest text-amber-300 font-bold mb-2.5">🎮 Управление</h3>
+            <ul id="modalControls" class="space-y-1.5 text-sm text-slate-200"></ul>
+          </div>
+
+          <div class="bg-slate-900/75 rounded-2xl p-4 border border-white/10">
+            <h3 class="text-xs uppercase tracking-widest text-sky-300 font-bold mb-2.5">✨ Нива и особености</h3>
+            <ul id="modalFeatures" class="space-y-1.5 text-sm text-slate-200"></ul>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-3">
+          <a id="modalPlayLink" href="#" class="play-btn flex-1 py-3.5 rounded-2xl font-display text-lg text-center flex items-center justify-center gap-2 shadow-lg">
+            ▶ ИГРАЙ СЕГА
+          </a>
+          <button id="btnModalBack" class="px-6 py-3.5 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-bold text-sm border border-white/15 transition cursor-pointer">
+            Затвори
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /*************************************************************************
+     * ДАННИ ЗА ИГРИТЕ В ГАЛЕРИЯТА
+     *************************************************************************/
+    const GAMES = [
+      {
+        id: 'monkey-jump',
+        title: 'Скок в Джунглата',
+        file: 'monkey_jump.html',
+        category: '2d',
+        genreLabel: '2D Аркаден платформър',
+        cardClass: 'card-jungle',
+        badgeClass: 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40',
+        btnClass: 'bg-gradient-to-r from-emerald-500 to-lime-400 text-slate-950 shadow-emerald-500/25',
+        shortDesc: 'Забавна игра с маймунка, която скача от клон на клон, избягва препятствия и събира банани. Включва 4 променящи се атмосфери и 5 отключваеми скина.',
+        fullDesc: 'Изкачи се възможно най-високо в дивата джунгла! Автоматичният скок прави играта лесна за започване, но с всяко ново ниво атмосферата се сменя (Ден, Залез, Нощ, Мистериозна джунгла) и се появяват движещи се, чупливи и бодливи клони, змии, диви оси и падащи кокосови орехи.',
+        controlsSummary: 'Стрелки / A-D / Тъч',
+        controls: [
+          '⬅️ / ➡️ или A / D — движение вляво и вдясно',
+          'Тъч бутони или докосване на екрана (мобилно)',
+          'Автоматичен скок при кацане върху клон'
+        ],
+        features: [
+          '5 скина: Класическа, Златна, Нинджа, Киборг, Тропическа',
+          '4 сменящи се атмосфери и нарастваща трудност',
+          'Бонуси: Банани, Лиана-батут и Защитен щит',
+          'Звукови ефекти и запазване на рекорда'
+        ],
+        svg: `
+          <svg viewBox="0 0 400 220" class="w-full h-full object-cover" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="jSky" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#065f46"/>
+                <stop offset="100%" stop-color="#14532d"/>
+              </linearGradient>
+              <radialGradient id="jSun" cx="50%" cy="35%" r="40%">
+                <stop offset="0%" stop-color="#fde047" stop-opacity="0.85"/>
+                <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+            <rect width="400" height="220" fill="url(#jSky)"/>
+            <circle cx="310" cy="65" r="78" fill="url(#jSun)"/>
+            <circle cx="310" cy="65" r="28" fill="#fef08a"/>
+            <!-- Лиани и дървета -->
+            <path d="M50 0 Q70 75 45 140" stroke="#22c55e" stroke-width="4" fill="none" opacity="0.6"/>
+            <path d="M350 0 Q330 60 355 125" stroke="#4ade80" stroke-width="3" fill="none" opacity="0.5"/>
+            <rect x="0" y="0" width="24" height="220" fill="#052e16"/>
+            <rect x="376" y="0" width="24" height="220" fill="#052e16"/>
+            <!-- Клони -->
+            <rect x="62" y="168" width="128" height="16" rx="8" fill="#78350f" stroke="#451a03" stroke-width="2"/>
+            <rect x="68" y="165" width="116" height="6" rx="3" fill="#4ade80"/>
+            <rect x="210" y="122" width="120" height="16" rx="8" fill="#78350f" stroke="#451a03" stroke-width="2"/>
+            <rect x="216" y="119" width="108" height="6" rx="3" fill="#22c55e"/>
+            <rect x="95" y="74" width="94" height="14" rx="7" fill="#92400e" stroke="#451a03" stroke-width="2"/>
+            <!-- Маймунка -->
+            <g transform="translate(132, 128)">
+              <path d="M-16 8 Q-32 18 -26 -8" stroke="#5d3a1a" stroke-width="6" fill="none" stroke-linecap="round"/>
+              <ellipse cx="0" cy="8" rx="17" ry="18" fill="#8b5a2b"/>
+              <ellipse cx="2" cy="10" rx="10" ry="11" fill="#e6be8a"/>
+              <circle cx="-15" cy="-14" r="6" fill="#8b5a2b"/>
+              <circle cx="15" cy="-14" r="6" fill="#8b5a2b"/>
+              <circle cx="0" cy="-13" r="15" fill="#8b5a2b"/>
+              <ellipse cx="0" cy="-9" rx="11" ry="8" fill="#e6be8a"/>
+              <circle cx="-4" cy="-13" r="2.2" fill="#111"/>
+              <circle cx="4" cy="-13" r="2.2" fill="#111"/>
+              <path d="M-4 -7 Q0 -3 4 -7" stroke="#5d3a1a" stroke-width="2" fill="none" stroke-linecap="round"/>
+              <path d="M-10 -24 L-7 -33 L0 -27 L7 -33 L10 -24 Z" fill="#fde047" stroke="#b45309" stroke-width="1.5"/>
+            </g>
+            <!-- Банан -->
+            <path d="M262 96 Q278 96 280 78 Q272 90 258 92 Z" fill="#fde047" stroke="#ca8a04" stroke-width="1.5"/>
+            <text x="268" y="64" font-size="14" fill="#fef08a" font-weight="bold" text-anchor="middle">+25</text>
+          </svg>
+        `
+      },
+      {
+        id: 'zombie-3d',
+        title: 'Зомби Апокалипсис 3D',
+        file: 'zombie_apocalypse_3d.html',
+        category: '3d',
+        genreLabel: '3D Third-Person Shooter',
+        cardClass: 'card-zombie',
+        badgeClass: 'bg-rose-500/20 text-rose-300 border border-rose-400/40',
+        btnClass: 'bg-gradient-to-r from-rose-500 to-orange-500 text-white shadow-rose-500/25',
+        shortDesc: 'Екшън от трето лице с Three.js срещу 4 вида зомбита (Обикновено, Бегач, Танк, Киселинно). 3 оръжия и 3 различни арени.',
+        fullDesc: 'Изправи се срещу вълни от заразени в пълноценна 3D среда с динамично осветление, мъгла и колизии. Сменяй между Пистолет, Помпа и Автомат, събирай аптечки и муниции и изчисти Изоставения град, Тъмната гора и Био-лабораторията.',
+        controlsSummary: 'WASD + Мишка (1-3 оръжия)',
+        controls: [
+          'WASD / Стрелки — движение из арената',
+          'Мишка — прицелване | Ляв бутон — стрелба',
+          '1 / 2 / 3 — смяна оръжие | R — презареждане',
+          'Shift — спринт | P / Esc — пауза'
+        ],
+        features: [
+          '4 вида зомбита: Обикновено, Бегач, Танк, Киселинно',
+          '3 оръжия: Пистолет, Помпа, Автомат',
+          '3 арени: Изоставеният град, Тъмната гора, Био-лабораторията',
+          'Бонуси: Аптечки и сандъци с муниции'
+        ],
+        svg: `
+          <svg viewBox="0 0 400 220" class="w-full h-full object-cover" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="zSky" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#1f080e"/>
+                <stop offset="100%" stop-color="#450a0a"/>
+              </linearGradient>
+              <radialGradient id="zGlow" cx="55%" cy="52%" r="45%">
+                <stop offset="0%" stop-color="#84cc16" stop-opacity="0.35"/>
+                <stop offset="100%" stop-color="#84cc16" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+            <rect width="400" height="220" fill="url(#zSky)"/>
+            <rect x="0" y="138" width="400" height="82" fill="#18181b"/>
+            <circle cx="220" cy="115" r="95" fill="url(#zGlow)"/>
+            <!-- Силуети на сгради -->
+            <rect x="20" y="45" width="58" height="95" fill="#27272a"/>
+            <rect x="92" y="70" width="44" height="70" fill="#1f2937"/>
+            <rect x="290" y="38" width="66" height="102" fill="#27272a"/>
+            <rect x="364" y="68" width="36" height="72" fill="#1f2937"/>
+            <!-- Токсичен варел -->
+            <rect x="310" y="128" width="26" height="36" rx="4" fill="#65a30d" stroke="#a3e635" stroke-width="2"/>
+            <!-- Зомби силует -->
+            <g transform="translate(228, 125)">
+              <rect x="-15" y="-12" width="30" height="38" rx="4" fill="#3f4756"/>
+              <rect x="-12" y="-36" width="24" height="24" rx="4" fill="#84cc16"/>
+              <rect x="-24" y="-4" width="12" height="8" rx="2" fill="#65a30d"/>
+              <rect x="12" y="-8" width="18" height="8" rx="2" fill="#65a30d"/>
+              <circle cx="-5" cy="-25" r="2.5" fill="#fef08a"/>
+              <circle cx="5" cy="-25" r="2.5" fill="#fef08a"/>
+            </g>
+            <!-- Мерник -->
+            <g transform="translate(228, 100)">
+              <circle cx="0" cy="0" r="22" fill="none" stroke="#38bdf8" stroke-width="2" stroke-dasharray="6 4"/>
+              <circle cx="0" cy="0" r="2.5" fill="#38bdf8"/>
+              <line x1="-29" y1="0" x2="-15" y2="0" stroke="#f8fafc" stroke-width="2"/>
+              <line x1="15" y1="0" x2="29" y2="0" stroke="#f8fafc" stroke-width="2"/>
+              <line x1="0" y1="-29" x2="0" y2="-15" stroke="#f8fafc" stroke-width="2"/>
+              <line x1="0" y1="15" x2="0" y2="29" stroke="#f8fafc" stroke-width="2"/>
+            </g>
+            <!-- Светкавица от оръжие -->
+            <line x1="88" y1="156" x2="225" y2="102" stroke="#fde047" stroke-width="2.5" opacity="0.8"/>
+            <circle cx="88" cy="156" r="10" fill="#fb923c"/>
+          </svg>
+        `
+      },
+      {
+        id: 'moon-patrol',
+        title: 'Лунен Патрул',
+        file: 'moon_patrol.html',
+        category: '2d',
+        genreLabel: '2D Ретро Аркада',
+        cardClass: 'card-moon',
+        badgeClass: 'bg-sky-500/20 text-sky-300 border border-sky-400/40',
+        btnClass: 'bg-gradient-to-r from-sky-400 to-indigo-500 text-slate-950 shadow-sky-500/25',
+        shortDesc: 'Класически стил Moon Patrol с 6-колесен БТР. Прескачай кратери, стреляй напред и нагоре по скали и НЛО-та, събирай бонуси през 4 сектора.',
+        fullDesc: 'Патрулирай с брониран 6-колесен лунен БТР с активно окачване! Стреляй едновременно напред (срещу скали, мини и турели) и нагоре (срещу НЛО-та и падащи бомби, които образуват нови кратери). Премини през 4 уникални космически сектора.',
+        controlsSummary: 'Стрелки / Space (скок и стрелба)',
+        controls: [
+          '⬅️ / ➡️ или A / D — спирачка / газ',
+          'Space / ⬆️ / W — скок над кратери и мини',
+          'Z / X / F / J / Ctrl / Клик — стрелба напред и нагоре',
+          'Бутон „Авто-Огън“ и тъч бутони за мобилни'
+        ],
+        features: [
+          '4 сектора: Луна, Марс, Европа и Йо',
+          '5 бонуса: Щит, Троен огън, Ремонт, Забавяне, +500',
+          'НЛО бомбардировачи, скали, мини и турели',
+          'Безкраен режим след преминаване на секторите'
+        ],
+        svg: `
+          <svg viewBox="0 0 400 220" class="w-full h-full object-cover" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="mSky" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#050816"/>
+                <stop offset="100%" stop-color="#1e1b4b"/>
+              </linearGradient>
+            </defs>
+            <rect width="400" height="220" fill="url(#mSky)"/>
+            <!-- Звезди -->
+            <circle cx="52" cy="34" r="1.6" fill="#fff"/>
+            <circle cx="145" cy="24" r="1.2" fill="#e0f2fe"/>
+            <circle cx="220" cy="48" r="1.8" fill="#fff"/>
+            <circle cx="348" cy="30" r="1.5" fill="#bae6fd"/>
+            <!-- Сатурн -->
+            <g transform="translate(310, 58)">
+              <ellipse cx="0" cy="0" rx="46" ry="10" fill="none" stroke="#7dd3fc" stroke-width="4" opacity="0.6" transform="rotate(-12)"/>
+              <circle cx="0" cy="0" r="22" fill="#38bdf8"/>
+            </g>
+            <!-- Планини -->
+            <path d="M0 162 L65 110 L130 148 L210 96 L285 142 L355 104 L400 135 L400 220 L0 220 Z" fill="#1e293b"/>
+            <!-- Терен и кратер -->
+            <rect x="0" y="162" width="400" height="58" fill="#334155"/>
+            <rect x="0" y="162" width="400" height="7" fill="#64748b"/>
+            <rect x="220" y="160" width="72" height="60" fill="#090d16"/>
+            <!-- НЛО -->
+            <g transform="translate(228, 68)">
+              <path d="M-12 -3 A12 12 0 0 1 12 -3 Z" fill="#38bdf8"/>
+              <ellipse cx="0" cy="0" rx="26" ry="8" fill="#94a3b8"/>
+              <circle cx="-12" cy="0" r="2.5" fill="#fde047"/>
+              <circle cx="0" cy="0" r="2.5" fill="#fde047"/>
+              <circle cx="12" cy="0" r="2.5" fill="#fde047"/>
+            </g>
+            <!-- Лазерни изстрели -->
+            <line x1="126" y1="126" x2="215" y2="82" stroke="#fde047" stroke-width="3" stroke-linecap="round"/>
+            <line x1="176" y1="146" x2="285" y2="146" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+            <!-- 6-колесен БТР -->
+            <g transform="translate(120, 142)">
+              <rect x="-42" y="-12" width="84" height="20" rx="5" fill="#e2e8f0"/>
+              <rect x="-38" y="-4" width="76" height="4" fill="#38bdf8"/>
+              <path d="M-18 -26 L18 -26 L26 -12 L-22 -12 Z" fill="#1e293b"/>
+              <rect x="4" y="-23" width="14" height="8" rx="3" fill="#7dd3fc"/>
+              <rect x="38" y="-7" width="18" height="5" fill="#475569"/>
+              <rect x="0" y="-38" width="6" height="12" fill="#f59e0b"/>
+              <circle cx="-30" cy="14" r="8" fill="#0f172a" stroke="#94a3b8" stroke-width="2"/>
+              <circle cx="-10" cy="14" r="8" fill="#0f172a" stroke="#94a3b8" stroke-width="2"/>
+              <circle cx="10" cy="14" r="8" fill="#0f172a" stroke="#94a3b8" stroke-width="2"/>
+              <circle cx="30" cy="14" r="8" fill="#0f172a" stroke="#94a3b8" stroke-width="2"/>
+            </g>
+          </svg>
+        `
+      }
+    ];
+
+    /*************************************************************************
+     * РЕНДЕРИРАНЕ НА ГАЛЕРИЯТА И ФИЛТРИ
+     *************************************************************************/
+    const grid = document.getElementById('gamesGrid');
+    const emptyState = document.getElementById('emptyState');
+    const searchInput = document.getElementById('searchInput');
+    let activeFilter = 'all';
+
+    function renderGames() {
+      const q = searchInput.value.trim().toLowerCase();
+      const filtered = GAMES.filter(g => {
+        const matchesFilter = activeFilter === 'all' || g.category === activeFilter;
+        const matchesQuery = !q ||
+          g.title.toLowerCase().includes(q) ||
+          g.genreLabel.toLowerCase().includes(q) ||
+          g.shortDesc.toLowerCase().includes(q);
+        return matchesFilter && matchesQuery;
+      });
+
+      grid.innerHTML = '';
+
+      if (filtered.length === 0) {
+        emptyState.classList.remove('hidden');
+        return;
+      }
+      emptyState.classList.add('hidden');
+
+      filtered.forEach(game => {
+        const card = document.createElement('article');
+        card.className = `glass-card ${game.cardClass} rounded-3xl overflow-hidden flex flex-col`;
+
+        card.innerHTML = `
+          <div class="card-illustration relative h-48 sm:h-52 w-full overflow-hidden border-b border-white/10">
+            ${game.svg}
+            <span class="absolute top-3.5 left-3.5 px-3 py-1 rounded-full text-[11px] font-bold backdrop-blur-md ${game.badgeClass}">
+              ${game.genreLabel}
+            </span>
+          </div>
+
+          <div class="p-5 sm:p-6 flex flex-col flex-1">
+            <div class="flex items-start justify-between gap-2 mb-2">
+              <h2 class="font-display text-xl sm:text-2xl text-white">${game.title}</h2>
+            </div>
+
+            <p class="text-slate-300 text-sm leading-relaxed mb-4 flex-1">
+              ${game.shortDesc}
+            </p>
+
+            <div class="text-xs text-slate-400 mb-5 flex items-center gap-2 bg-black/30 px-3 py-2 rounded-xl border border-white/10">
+              <span>⌨️</span>
+              <span><strong class="text-slate-200">Управление:</strong> ${game.controlsSummary}</span>
+            </div>
+
+            <div class="flex items-center gap-3">
+              <a href="${game.file}" class="play-btn ${game.btnClass} flex-1 py-3 rounded-2xl font-display text-base text-center flex items-center justify-center gap-2 shadow-lg">
+                ▶ ИГРАЙ
+              </a>
+              <button data-details="${game.id}" class="px-5 py-3 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-bold text-sm border border-white/15 transition cursor-pointer">
+                Детайли
+              </button>
+            </div>
+          </div>
+        `;
+
+        grid.appendChild(card);
+      });
+
+      // 4-та карта плейсхолдър при показване на всички или без търсене
+      if (activeFilter === 'all' && !q) {
+        const placeholder = document.createElement('div');
+        placeholder.className = 'placeholder-card rounded-3xl p-8 flex flex-col items-center justify-center text-center min-h-[340px]';
+        placeholder.innerHTML = `
+          <div class="w-16 h-16 rounded-2xl bg-slate-800/80 border border-dashed border-sky-400/50 flex items-center justify-center text-3xl text-sky-300 mb-4">
+            ➕
+          </div>
+          <h3 class="font-display text-xl text-slate-200 mb-2">Очаквайте скоро... (Игра #4)</h3>
+          <p class="text-sm text-slate-400 max-w-xs leading-relaxed">
+            Аркадната галерия тепърва ще се разширява. Следващото ни предизвикателство ще се появи точно тук!
+          </p>
+        `;
+        grid.appendChild(placeholder);
+      }
+
+      // Слушатели за бутоните "Детайли"
+      grid.querySelectorAll('[data-details]').forEach(btn => {
+        btn.addEventListener('click', () => openModal(btn.dataset.details));
+      });
+    }
+
+    /*************************************************************************
+     * МОДАЛЕН ПРОЗОРЕЦ ЗА ДЕТАЙЛИ
+     *************************************************************************/
+    const modal = document.getElementById('detailsModal');
+    const modalArt = document.getElementById('modalArt');
+    const modalGenreBadge = document.getElementById('modalGenreBadge');
+    const modalFileBadge = document.getElementById('modalFileBadge');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalDesc = document.getElementById('modalDesc');
+    const modalControls = document.getElementById('modalControls');
+    const modalFeatures = document.getElementById('modalFeatures');
+    const modalPlayLink = document.getElementById('modalPlayLink');
+
+    function openModal(gameId) {
+      const game = GAMES.find(g => g.id === gameId);
+      if (!game) return;
+
+      // Почистваме предишната илюстрация, като пазим бутона за затваряне
+      const closeBtn = document.getElementById('btnCloseModal');
+      modalArt.innerHTML = game.svg;
+      modalArt.appendChild(closeBtn);
+
+      modalGenreBadge.className = `px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${game.badgeClass}`;
+      modalGenreBadge.textContent = game.genreLabel;
+      modalFileBadge.textContent = game.file;
+      modalTitle.textContent = game.title;
+      modalDesc.textContent = game.fullDesc;
+
+      modalControls.innerHTML = game.controls.map(c => `<li class="flex items-start gap-2"><span class="text-amber-400">•</span><span>${c}</span></li>`).join('');
+      modalFeatures.innerHTML = game.features.map(f => `<li class="flex items-start gap-2"><span class="text-sky-400">•</span><span>${f}</span></li>`).join('');
+
+      modalPlayLink.href = game.file;
+      modalPlayLink.className = `play-btn flex-1 py-3.5 rounded-2xl font-display text-lg text-center flex items-center justify-center gap-2 shadow-lg ${game.btnClass}`;
+
+      modal.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeModal() {
+      modal.classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+
+    document.getElementById('btnCloseModal').addEventListener('click', closeModal);
+    document.getElementById('btnModalBack').addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) closeModal();
+    });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !modal.classList.contains('hidden')) closeModal();
+    });
+
+    // Филтри
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeFilter = btn.dataset.filter;
+        renderGames();
+      });
+    });
+
+    searchInput.addEventListener('input', renderGames);
+
+    // Първоначално зареждане
+    renderGames();
+  </script>
+</body>
+</html>

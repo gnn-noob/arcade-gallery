@@ -1,0 +1,1325 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>СТИКМЕН ДОДЖО</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Inter:wght@500;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0b0d12;
+      color: #f8fafc;
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+
+    .font-display {
+      font-family: 'Russo One', 'Inter', sans-serif;
+      letter-spacing: 0.05em;
+    }
+
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    .glass-panel {
+      background: rgba(12, 16, 24, 0.84);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+
+    .fighter-card {
+      background: rgba(20, 26, 38, 0.88);
+      border: 2px solid rgba(255, 255, 255, 0.14);
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+      cursor: pointer;
+    }
+
+    .fighter-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(255, 255, 255, 0.35);
+    }
+
+    .fighter-card.selected {
+      border-color: #f59e0b;
+      background: rgba(30, 38, 56, 0.96);
+      box-shadow: 0 0 24px rgba(245, 158, 11, 0.35);
+      transform: translateY(-4px);
+    }
+
+    .dojo-btn {
+      transition: transform 0.12s ease, filter 0.12s ease, box-shadow 0.12s ease;
+      cursor: pointer;
+    }
+
+    .dojo-btn:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    .dojo-btn:active {
+      transform: translateY(2px) scale(0.97);
+    }
+
+    .touch-btn {
+      background: rgba(15, 23, 42, 0.65);
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      backdrop-filter: blur(6px);
+      color: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
+
+    .touch-btn:active, .touch-btn.pressed {
+      background: rgba(245, 158, 11, 0.85);
+      color: #0b0d12;
+      border-color: #fef3c7;
+      transform: scale(0.94);
+    }
+
+    @keyframes bannerSlide {
+      0% { opacity: 0; transform: translateY(-18px) scale(0.9); }
+      18% { opacity: 1; transform: translateY(0) scale(1); }
+      82% { opacity: 1; transform: translateY(0) scale(1); }
+      100% { opacity: 0; transform: translateY(-12px) scale(1.05); }
+    }
+
+    .banner-anim {
+      animation: bannerSlide 2.3s ease forwards;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Бутон за връщане към галерията -->
+  <a id="galleryLink" href="index.html"
+     class="fixed top-3 left-3 z-40 glass-panel px-3 py-1.5 rounded-lg text-xs font-bold text-slate-200 hover:text-amber-300 transition flex items-center gap-1">
+    ← Галерия
+  </a>
+
+  <!-- HUD по време на игра -->
+  <div id="hud" class="hidden fixed top-0 left-0 right-0 z-20 p-2.5 sm:p-4 pointer-events-none">
+    <div class="max-w-6xl mx-auto grid grid-cols-[1fr_auto_1fr] items-start gap-2 sm:gap-4">
+      <!-- Играч -->
+      <div class="glass-panel rounded-xl p-2 sm:p-3">
+        <div class="flex items-center justify-between text-[11px] sm:text-xs font-black mb-1">
+          <span id="hudPlayerName" class="font-display text-sm sm:text-base text-sky-400">КЕНДЖИ</span>
+          <span id="hudPlayerHpText" class="text-slate-200">120 / 120</span>
+        </div>
+        <div class="w-full h-3.5 sm:h-4 bg-slate-900 rounded-full overflow-hidden border border-white/15">
+          <div id="hudPlayerHpBar" class="h-full bg-gradient-to-r from-emerald-500 to-lime-400 transition-all duration-100" style="width: 100%;"></div>
+        </div>
+        <div class="mt-1.5 flex items-center justify-between text-[10px] sm:text-xs font-bold text-slate-300">
+          <span>ТОЧКИ: <b id="hudScore" class="text-amber-300">0</b></span>
+          <span id="hudCombo" class="hidden font-display text-amber-400 animate-pulse">КОМБО x2!</span>
+        </div>
+      </div>
+
+      <!-- Център: Ниво -->
+      <div class="flex flex-col items-center gap-1.5">
+        <div class="glass-panel rounded-xl px-3 sm:px-5 py-1.5 text-center">
+          <div id="hudLevelLabel" class="text-[9px] sm:text-[10px] uppercase tracking-widest text-amber-400 font-bold">НИВО 1 / 6</div>
+          <div id="hudLevelName" class="font-display text-xs sm:text-sm text-white whitespace-nowrap">Входът на доджото</div>
+        </div>
+        <div class="flex items-center gap-1.5 pointer-events-auto">
+          <button id="btnMute" class="glass-panel dojo-btn w-8 h-8 rounded-lg text-sm flex items-center justify-center" title="Звук">🔊</button>
+          <button id="btnPause" class="glass-panel dojo-btn w-8 h-8 rounded-lg text-sm flex items-center justify-center" title="Пауза (P / Esc)">⏸️</button>
+        </div>
+      </div>
+
+      <!-- Противник -->
+      <div class="glass-panel rounded-xl p-2 sm:p-3">
+        <div class="flex items-center justify-between text-[11px] sm:text-xs font-black mb-1">
+          <span id="hudEnemyHpText" class="text-slate-200">100 / 100</span>
+          <span id="hudEnemyName" class="font-display text-sm sm:text-base text-rose-400 truncate max-w-[130px] sm:max-w-none">УЧЕНИК</span>
+        </div>
+        <div class="w-full h-3.5 sm:h-4 bg-slate-900 rounded-full overflow-hidden border border-white/15 flex justify-end">
+          <div id="hudEnemyHpBar" class="h-full bg-gradient-to-l from-rose-600 via-red-500 to-amber-400 transition-all duration-100" style="width: 100%;"></div>
+        </div>
+        <div class="mt-1.5 flex items-center justify-between text-[10px] sm:text-xs font-bold text-slate-300">
+          <span id="hudEnemiesLeft">Врагове: 2</span>
+          <span id="hudEnemyTag" class="text-rose-300">БОЕЦ</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Банер за ниво -->
+  <div id="levelBanner" class="hidden fixed inset-x-0 top-1/4 z-25 pointer-events-none flex flex-col items-center text-center px-4">
+    <div id="levelBannerTitle" class="banner-anim font-display text-3xl sm:text-5xl text-amber-300 drop-shadow-[0_4px_18px_rgba(0,0,0,0.85)]">
+      НИВО 1
+    </div>
+    <div id="levelBannerSub" class="text-sm sm:text-lg font-bold text-white bg-black/55 px-5 py-1 rounded-full mt-2 border border-white/20 backdrop-blur-sm">
+      Входът на доджото
+    </div>
+  </div>
+
+  <!-- Мобилни тъч бутони -->
+  <div id="touchControls" class="hidden fixed bottom-3 inset-x-0 px-3 z-20 flex items-end justify-between pointer-events-none sm:hidden">
+    <div class="flex flex-col items-center gap-1.5 pointer-events-auto">
+      <button id="tUp" class="touch-btn w-12 h-11 rounded-xl text-base font-bold">⬆️</button>
+      <div class="flex items-center gap-1.5">
+        <button id="tLeft" class="touch-btn w-12 h-12 rounded-xl text-base font-bold">⬅️</button>
+        <button id="tDown" class="touch-btn w-12 h-12 rounded-xl text-base font-bold">⬇️</button>
+        <button id="tRight" class="touch-btn w-12 h-12 rounded-xl text-base font-bold">➡️</button>
+      </div>
+    </div>
+    <div class="flex items-end gap-2 pointer-events-auto">
+      <button id="tBlock" class="touch-btn w-12 h-12 rounded-xl text-[9px] font-black"><span class="text-base">🛡️</span><span>БЛОК</span></button>
+      <button id="tLight" class="touch-btn w-14 h-14 rounded-full text-[10px] font-black"><span class="text-lg">J</span><span>БЪРЗ</span></button>
+      <button id="tHeavy" class="touch-btn w-14 h-14 rounded-full text-[10px] font-black border-amber-400/80"><span class="text-lg">K</span><span>ТЕЖЪК</span></button>
+    </div>
+  </div>
+
+  <!-- НАЧАЛЕН ЕКРАН -->
+  <div id="startScreen" class="fixed inset-0 z-30 flex items-center justify-center p-3 sm:p-6 bg-slate-950/75 backdrop-blur-sm overflow-y-auto">
+    <div class="glass-panel rounded-3xl p-5 sm:p-7 max-w-4xl w-full my-auto">
+      <div class="text-center mb-5">
+        <div class="inline-block bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[11px] font-bold uppercase tracking-[0.22em] px-4 py-1 rounded-full mb-2">
+          6 Нива • Агресивен AI • Стикмен Екшън
+        </div>
+        <h1 class="font-display text-4xl sm:text-5xl text-white drop-shadow-[0_4px_20px_rgba(245,158,11,0.4)]">
+          СТИКМЕН <span class="text-amber-400">ДОДЖО</span>
+        </h1>
+        <p class="text-slate-300 text-xs sm:text-sm mt-2 max-w-xl mx-auto">
+          Избери своя боец и премини през 6 смъртоносни арени. Враговете нападат без милост — приклякай под високи удари, прескачай ниските подсечки и наказвай грешките им!
+        </p>
+      </div>
+
+      <!-- Карти с герои -->
+      <div id="fighterCards" class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 mb-5"></div>
+
+      <div class="flex flex-col sm:flex-row items-center gap-3 mb-4">
+        <button id="btnStart" class="dojo-btn w-full sm:flex-1 py-4 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-display text-2xl shadow-lg shadow-amber-500/25 border border-amber-200/60">
+          ▶ СТАРТ
+        </button>
+        <div class="glass-panel rounded-2xl px-6 py-2 text-center w-full sm:w-auto shrink-0">
+          <div class="text-[10px] uppercase tracking-widest text-amber-300 font-bold">Рекорд</div>
+          <div id="menuBest" class="font-display text-xl text-white">0</div>
+        </div>
+      </div>
+
+      <!-- Контроли -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] font-semibold text-slate-300 bg-black/40 p-3.5 rounded-2xl border border-white/10">
+        <div><b class="text-amber-300">A/D или ⬅️/➡️</b> — Движение</div>
+        <div><b class="text-amber-300">W/⬆️/Space</b> — Скок (над ниски)</div>
+        <div><b class="text-amber-300">S/⬇️</b> — Клек (под високи)</div>
+        <div><b class="text-amber-300">L / Shift</b> — Блок</div>
+        <div><b class="text-amber-300">J</b> — Бърз удар</div>
+        <div><b class="text-amber-300">K</b> — Тежък удар / Ритник</div>
+        <div><b class="text-amber-300">P / Esc</b> — Пауза</div>
+        <div><b class="text-rose-400">Червен проблясък</b> — Тежка атака!</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ПАУЗА -->
+  <div id="pauseScreen" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+    <div class="glass-panel rounded-3xl p-7 max-w-xs w-full text-center">
+      <h2 class="font-display text-3xl text-amber-400 mb-5">ПАУЗА</h2>
+      <div class="flex flex-col gap-3">
+        <button id="btnResume" class="dojo-btn py-3 rounded-xl bg-amber-500 text-slate-950 font-display text-lg">▶ ПРОДЪЛЖИ</button>
+        <button id="btnRestartPause" class="dojo-btn py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-sm border border-white/20">🔄 ОТНАЧАЛО</button>
+        <a href="index.html" class="dojo-btn py-2.5 rounded-xl bg-slate-900 text-slate-300 font-bold text-sm border border-white/10">← В галерията</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- КРАЙ / ПОБЕДА -->
+  <div id="endScreen" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="glass-panel rounded-3xl p-8 max-w-sm w-full text-center">
+      <div id="endIcon" class="text-5xl mb-2">🏆</div>
+      <h2 id="endTitle" class="font-display text-3xl text-amber-400 mb-1">ПОБЕДА!</h2>
+      <p id="endSub" class="text-slate-300 text-sm mb-6">Премина всички 6 нива на Стикмен Доджо!</p>
+      <div class="grid grid-cols-2 gap-3 mb-6">
+        <div class="bg-black/40 rounded-2xl p-3 border border-white/10">
+          <div class="text-[10px] uppercase text-slate-400 font-bold">Точки</div>
+          <div id="endScore" class="font-display text-2xl text-white">0</div>
+        </div>
+        <div class="bg-black/40 rounded-2xl p-3 border border-white/10">
+          <div class="text-[10px] uppercase text-amber-300 font-bold">Рекорд</div>
+          <div id="endBest" class="font-display text-2xl text-amber-300">0</div>
+        </div>
+      </div>
+      <div class="flex flex-col gap-2.5">
+        <button id="btnPlayAgain" class="dojo-btn w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-display text-xl">🔄 ИГРАЙ ОТНОВО</button>
+        <button id="btnSelectHero" class="dojo-btn w-full py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-sm border border-white/15">ИЗБОР НА ГЕРОЙ</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /*************************************************************************
+     * ЗВУКОВА СИСТЕМА (Web Audio API)
+     *************************************************************************/
+    class SoundFX {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+      init() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+      }
+      tone(f1, f2, dur, type = 'triangle', vol = 0.14) {
+        if (this.muted || !this.ctx) return;
+        try {
+          const o = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          o.type = type;
+          o.frequency.setValueAtTime(f1, this.ctx.currentTime);
+          o.frequency.exponentialRampToValueAtTime(Math.max(25, f2), this.ctx.currentTime + dur);
+          g.gain.setValueAtTime(vol, this.ctx.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + dur);
+          o.connect(g); g.connect(this.ctx.destination);
+          o.start(); o.stop(this.ctx.currentTime + dur);
+        } catch (e) {}
+      }
+      noise(dur, vol = 0.16, freq = 1000) {
+        if (this.muted || !this.ctx) return;
+        try {
+          const len = Math.floor(this.ctx.sampleRate * dur);
+          const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+          const d = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+          const src = this.ctx.createBufferSource();
+          src.buffer = buf;
+          const flt = this.ctx.createBiquadFilter();
+          flt.type = 'bandpass';
+          flt.frequency.setValueAtTime(freq, this.ctx.currentTime);
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(vol, this.ctx.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + dur);
+          src.connect(flt); flt.connect(g); g.connect(this.ctx.destination);
+          src.start();
+        } catch (e) {}
+      }
+      hitLight() { this.noise(0.09, 0.24, 900); this.tone(240, 75, 0.08, 'triangle', 0.16); }
+      hitHeavy() { this.noise(0.2, 0.34, 480); this.tone(150, 38, 0.22, 'sawtooth', 0.22); }
+      slash() { this.noise(0.11, 0.22, 2100); this.tone(680, 210, 0.1, 'sawtooth', 0.1); }
+      block() { this.tone(980, 460, 0.09, 'square', 0.12); this.noise(0.06, 0.14, 2800); }
+      jump() { this.tone(190, 460, 0.13, 'sine', 0.09); }
+      telegraph() { this.tone(660, 880, 0.08, 'square', 0.07); }
+      gong() { this.tone(110, 106, 1.5, 'sine', 0.24); this.tone(165, 160, 1.1, 'triangle', 0.12); }
+      victory() { [330, 440, 554, 659].forEach((f, i) => setTimeout(() => this.tone(f, f, 0.3, 'triangle', 0.15), i * 110)); }
+      defeat() { [240, 190, 145, 98].forEach((f, i) => setTimeout(() => this.tone(f, f * 0.94, 0.32, 'sawtooth', 0.14), i * 140)); }
+    }
+    const sfx = new SoundFX();
+
+    /*************************************************************************
+     * 3 ИГРАЕМИ СТИКМЕН ГЕРОИ
+     *************************************************************************/
+    const HEROES = [
+      {
+        id: 'kenji',
+        name: 'КЕНДЖИ',
+        role: 'Балансиран майстор',
+        desc: 'Синя лента за глава, чисто и бързо комбо, катана разрез при тежка атака (K).',
+        color: '#0f172a',
+        accent: '#38bdf8',
+        headband: 'band',
+        hasKatana: true,
+        lineWidth: 10,
+        scale: 1.0,
+        maxHp: 125,
+        speed: 330,
+        jumpVel: 660,
+        lightDmg: 14,
+        heavyDmg: 27,
+        lightReach: 104,
+        heavyReach: 138,
+        knockbackHeavy: 390,
+        stats: { speed: 78, power: 82, hp: 78 }
+      },
+      {
+        id: 'akira',
+        name: 'АКИРА',
+        role: 'Мълниеносна',
+        desc: 'Веещ се червен шал, най-висока скорост и скок, светкавични ритници и джаб.',
+        color: '#111827',
+        accent: '#ef4444',
+        headband: 'scarf',
+        hasKatana: false,
+        lineWidth: 8.5,
+        scale: 0.94,
+        maxHp: 105,
+        speed: 410,
+        jumpVel: 730,
+        lightDmg: 12,
+        heavyDmg: 22,
+        lightReach: 96,
+        heavyReach: 118,
+        knockbackHeavy: 280,
+        stats: { speed: 98, power: 70, hp: 62 }
+      },
+      {
+        id: 'ryu',
+        name: 'РЮ',
+        role: 'Тежък боец',
+        desc: 'Златна лента, по-едър и висок силует, най-много живот и тежък удар с мощно отблъскване.',
+        color: '#09090b',
+        accent: '#f59e0b',
+        headband: 'band',
+        hasKatana: false,
+        lineWidth: 12.5,
+        scale: 1.12,
+        maxHp: 165,
+        speed: 265,
+        jumpVel: 605,
+        lightDmg: 18,
+        heavyDmg: 35,
+        lightReach: 102,
+        heavyReach: 124,
+        knockbackHeavy: 520,
+        stats: { speed: 56, power: 98, hp: 100 }
+      }
+    ];
+
+    /*************************************************************************
+     * 6 НИВА И АГРЕСИВНИ ВРАГОВЕ
+     *************************************************************************/
+    const LEVELS = [
+      {
+        name: 'Входът на доджото',
+        theme: 'sunrise',
+        skyTop: '#312e81',
+        skyBottom: '#fb923c',
+        sunColor: '#fde047',
+        groundTop: '#3f3f46',
+        groundBody: '#18181b',
+        enemies: [
+          { name: 'УЧЕНИК', color: '#1e1b4b', accent: '#cbd5e1', maxHp: 95, speed: 245, lightDmg: 9, heavyDmg: 16, reach: 94, scale: 0.98, lineWidth: 9.5, tag: 'БОЕЦ', blockChance: 0.14, attackCooldown: 0.58 },
+          { name: 'СТРАЖ', color: '#1f2937', accent: '#f97316', maxHp: 115, speed: 260, lightDmg: 11, heavyDmg: 18, reach: 98, scale: 1.0, lineWidth: 10, tag: 'БОЕЦ', blockChance: 0.16, attackCooldown: 0.52 }
+        ]
+      },
+      {
+        name: 'Бамбуковата гора',
+        theme: 'bamboo',
+        skyTop: '#0f2f2f',
+        skyBottom: '#65a38e',
+        sunColor: '#e2f5ec',
+        groundTop: '#243c2e',
+        groundBody: '#0f1c15',
+        enemies: [
+          { name: 'НИНДЖА', color: '#09090b', accent: '#a855f7', maxHp: 110, speed: 340, lightDmg: 11, heavyDmg: 19, reach: 96, scale: 0.94, lineWidth: 8.5, tag: 'БЪРЗ', blockChance: 0.14, attackCooldown: 0.44 },
+          { name: 'СЕНЧЕСТ БОЕЦ', color: '#111827', accent: '#c084fc', maxHp: 125, speed: 350, lightDmg: 12, heavyDmg: 20, reach: 100, scale: 0.96, lineWidth: 9, tag: 'БЪРЗ', blockChance: 0.16, attackCooldown: 0.42 }
+        ]
+      },
+      {
+        name: 'Дървеният мост',
+        theme: 'bridge',
+        skyTop: '#4c1d3d',
+        skyBottom: '#f43f5e',
+        sunColor: '#fde68a',
+        groundTop: '#78350f',
+        groundBody: '#2b1306',
+        enemies: [
+          { name: 'САМУРАЙ', color: '#1c1917', accent: '#ef4444', maxHp: 145, speed: 280, lightDmg: 13, heavyDmg: 22, reach: 106, scale: 1.04, lineWidth: 10.5, hasKatana: true, tag: 'МЕЧОНОСЕЦ', blockChance: 0.18, attackCooldown: 0.46 },
+          { name: 'БРОНИРАН ВОИН', color: '#1f2937', accent: '#fbbf24', maxHp: 165, speed: 255, lightDmg: 14, heavyDmg: 24, reach: 108, scale: 1.09, lineWidth: 11.5, tag: 'ТЕЖЪК', blockChance: 0.18, attackCooldown: 0.5 }
+        ]
+      },
+      {
+        name: 'Каменният двор',
+        theme: 'bloodmoon',
+        skyTop: '#0f0514',
+        skyBottom: '#581c2c',
+        sunColor: '#dc2626',
+        groundTop: '#44403c',
+        groundBody: '#1c1917',
+        enemies: [
+          { name: 'ЧЕРВЕН НИДЖА', color: '#0a0a0a', accent: '#ef4444', maxHp: 135, speed: 365, lightDmg: 13, heavyDmg: 22, reach: 102, scale: 0.96, lineWidth: 9, tag: 'БЪРЗ', blockChance: 0.15, attackCooldown: 0.4 },
+          { name: 'ЕЛИТЕН СТРАЖ', color: '#18181b', accent: '#f59e0b', maxHp: 175, speed: 295, lightDmg: 15, heavyDmg: 25, reach: 110, scale: 1.08, lineWidth: 11, hasKatana: true, tag: 'ЕЛИТ', blockChance: 0.2, attackCooldown: 0.44 }
+        ]
+      },
+      {
+        name: 'Залата на ветровете',
+        theme: 'storm',
+        skyTop: '#0c192c',
+        skyBottom: '#334155',
+        sunColor: '#bae6fd',
+        groundTop: '#1e293b',
+        groundBody: '#0f172a',
+        enemies: [
+          { name: 'МАЙСТОР КУРО', color: '#020617', accent: '#38bdf8', maxHp: 265, speed: 335, lightDmg: 15, heavyDmg: 27, reach: 122, scale: 1.12, lineWidth: 11.5, hasKatana: true, isBoss: true, tag: 'МИНИ-БОС', blockChance: 0.18, attackCooldown: 0.38 }
+        ]
+      },
+      {
+        name: 'Тронът на сянката',
+        theme: 'throne',
+        skyTop: '#070308',
+        skyBottom: '#3b0712',
+        sunColor: '#ef4444',
+        groundTop: '#292524',
+        groundBody: '#0c0a09',
+        enemies: [
+          { name: 'ШОГУН ЗЕРО', color: '#030712', accent: '#ef4444', maxHp: 350, speed: 355, lightDmg: 17, heavyDmg: 31, reach: 130, scale: 1.18, lineWidth: 12.5, hasKatana: true, isBoss: true, finalBoss: true, tag: 'ФИНАЛЕН БОС', blockChance: 0.2, attackCooldown: 0.34 }
+        ]
+      }
+    ];
+
+    /*************************************************************************
+     * CANVAS И ПАРТИКЛИ
+     *************************************************************************/
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    let W = 1280, H = 720, groundY = 560;
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = window.innerWidth;
+      H = window.innerHeight;
+      canvas.width = W * dpr;
+      canvas.height = H * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      groundY = Math.round(H * 0.8);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    const ambientParticles = Array.from({ length: 34 }, () => ({
+      x: Math.random() * 1400,
+      y: Math.random() * 800,
+      s: 2 + Math.random() * 4,
+      vx: -30 - Math.random() * 50,
+      vy: 25 + Math.random() * 45
+    }));
+
+    /*************************************************************************
+     * СЪСТОЯНИЕ
+     *************************************************************************/
+    let gameState = 'menu';
+    let selectedHeroId = 'kenji';
+    let bestScore = parseInt(localStorage.getItem('stickman_dojo_best') || '0', 10);
+    let score = 0;
+    let combo = 0;
+    let comboTimer = 0;
+    let levelIdx = 0;
+    let enemyIdx = 0;
+    let time = 0;
+    let hitstop = 0;
+    let shake = 0;
+
+    let player = null;
+    let enemy = null;
+    let sparks = [];
+    let dusts = [];
+    let trails = [];
+    let popups = [];
+
+    const keys = {};
+    const touch = { left: false, right: false, up: false, down: false, block: false, light: false, heavy: false };
+    let jumpLatch = false;
+
+    function createFighter(def, x, facing, isPlayer = false) {
+      return {
+        ...def,
+        isPlayer,
+        x,
+        y: groundY,
+        vx: 0,
+        vy: 0,
+        facing,
+        hp: def.maxHp,
+        onGround: true,
+        crouching: false,
+        blocking: false,
+        state: 'idle', // idle, walk, jump, crouch, block, telegraph, light, heavy, sweep, hit, ko
+        stateTimer: 0,
+        hitDone: false,
+        attackKind: 'high', // high | low
+        animTime: 0,
+        aiTimer: 0.25,
+        aiComboStep: 0,
+        scarfPoints: []
+      };
+    }
+
+    function addSparks(x, y, color = '#fde047', count = 14) {
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const m = 120 + Math.random() * 320;
+        sparks.push({ x, y, vx: Math.cos(a) * m, vy: Math.sin(a) * m - 60, life: 0.2 + Math.random() * 0.25, maxLife: 0.45, color, size: 2.5 + Math.random() * 3.5 });
+      }
+    }
+
+    function addDust(x, y, count = 6) {
+      for (let i = 0; i < count; i++) {
+        dusts.push({
+          x: x + (Math.random() - 0.5) * 24,
+          y: y - 2,
+          vx: (Math.random() - 0.5) * 90,
+          vy: -20 - Math.random() * 55,
+          life: 0.35 + Math.random() * 0.2,
+          maxLife: 0.55,
+          size: 5 + Math.random() * 8
+        });
+      }
+    }
+
+    function addTrail(x, y, facing, radius, color, isLow = false) {
+      trails.push({ x, y, facing, radius, color, isLow, life: 0.16, maxLife: 0.16 });
+    }
+
+    function addPopup(x, y, text, color = '#fde047', size = 24) {
+      popups.push({ x, y, text, color, size, life: 0.78, vy: -52 });
+    }
+
+    function showLevelBanner(idx) {
+      const lv = LEVELS[idx];
+      const b = document.getElementById('levelBanner');
+      const t = document.getElementById('levelBannerTitle');
+      const sub = document.getElementById('levelBannerSub');
+      t.textContent = `НИВО ${idx + 1}`;
+      sub.textContent = lv.name;
+      b.classList.remove('hidden');
+      t.style.animation = 'none';
+      void t.offsetWidth;
+      t.style.animation = '';
+      setTimeout(() => b.classList.add('hidden'), 2300);
+    }
+
+    function updateHUD() {
+      if (!player || !enemy) return;
+      const lv = LEVELS[levelIdx];
+      document.getElementById('hudPlayerName').textContent = player.name;
+      document.getElementById('hudPlayerHpText').textContent = `${Math.max(0, Math.round(player.hp))} / ${player.maxHp}`;
+      document.getElementById('hudPlayerHpBar').style.width = `${Math.max(0, (player.hp / player.maxHp) * 100)}%`;
+
+      document.getElementById('hudEnemyName').textContent = enemy.name;
+      document.getElementById('hudEnemyHpText').textContent = `${Math.max(0, Math.round(enemy.hp))} / ${enemy.maxHp}`;
+      document.getElementById('hudEnemyHpBar').style.width = `${Math.max(0, (enemy.hp / enemy.maxHp) * 100)}%`;
+      document.getElementById('hudEnemiesLeft').textContent = `Врагове: ${lv.enemies.length - enemyIdx}`;
+      document.getElementById('hudEnemyTag').textContent = enemy.tag;
+
+      document.getElementById('hudLevelLabel').textContent = `НИВО ${levelIdx + 1} / ${LEVELS.length}`;
+      document.getElementById('hudLevelName').textContent = lv.name;
+      document.getElementById('hudScore').textContent = score;
+
+      const cb = document.getElementById('hudCombo');
+      if (combo >= 2) {
+        cb.textContent = `КОМБО x${combo}!`;
+        cb.classList.remove('hidden');
+      } else {
+        cb.classList.add('hidden');
+      }
+    }
+
+    function startGame() {
+      sfx.init();
+      const h = HEROES.find(item => item.id === selectedHeroId) || HEROES[0];
+      score = 0; combo = 0; comboTimer = 0;
+      levelIdx = 0; enemyIdx = 0;
+      sparks = []; dusts = []; trails = []; popups = [];
+
+      player = createFighter(h, Math.max(120, W * 0.24), 1, true);
+      enemy = createFighter(LEVELS[0].enemies[0], Math.min(W - 120, W * 0.74), -1, false);
+
+      gameState = 'playing';
+      document.getElementById('startScreen').classList.add('hidden');
+      document.getElementById('endScreen').classList.add('hidden');
+      document.getElementById('pauseScreen').classList.add('hidden');
+      document.getElementById('galleryLink').classList.add('hidden');
+      document.getElementById('hud').classList.remove('hidden');
+      document.getElementById('touchControls').classList.remove('hidden');
+      sfx.gong();
+      showLevelBanner(0);
+      updateHUD();
+    }
+
+    function endGame(victory) {
+      gameState = victory ? 'victory' : 'defeat';
+      if (score > bestScore) {
+        bestScore = score;
+        localStorage.setItem('stickman_dojo_best', bestScore.toString());
+      }
+      if (victory) sfx.victory(); else sfx.defeat();
+
+      document.getElementById('hud').classList.add('hidden');
+      document.getElementById('touchControls').classList.add('hidden');
+      document.getElementById('galleryLink').classList.remove('hidden');
+      document.getElementById('endIcon').textContent = victory ? '🏆' : '⚔️';
+      document.getElementById('endTitle').textContent = victory ? 'ПОБЕДА!' : 'ПОРАЖЕНИЕ';
+      document.getElementById('endTitle').className = `font-display text-3xl mb-1 ${victory ? 'text-amber-400' : 'text-rose-500'}`;
+      document.getElementById('endSub').textContent = victory
+        ? 'Шогун Зеро е победен! Ти си истински майстор на доджото.'
+        : 'Противникът беше твърде бърз. Опитай отново!';
+      document.getElementById('endScore').textContent = score;
+      document.getElementById('endBest').textContent = bestScore;
+      document.getElementById('menuBest').textContent = bestScore;
+      document.getElementById('endScreen').classList.remove('hidden');
+    }
+
+    /*************************************************************************
+     * АТАКИ И ЩЕТИ
+     *************************************************************************/
+    function startAttack(f, kind) {
+      if (['hit', 'ko', 'light', 'heavy', 'sweep', 'telegraph'].includes(f.state)) return;
+      f.hitDone = false;
+
+      if (kind === 'light') {
+        f.state = 'light';
+        f.attackKind = f.crouching ? 'low' : 'high';
+        f.stateTimer = 0.21;
+        sfx.slash();
+      } else if (kind === 'sweep') {
+        f.state = 'sweep';
+        f.attackKind = 'low';
+        f.stateTimer = 0.3;
+        sfx.hitLight();
+      } else if (kind === 'heavy') {
+        if (!f.isPlayer) {
+          f.state = 'telegraph';
+          f.stateTimer = 0.32; // кратък, четим червен проблясък преди тежък удар
+          sfx.telegraph();
+          addPopup(f.x, f.y - 145 * f.scale, '!', '#ef4444', 32);
+          return;
+        }
+        f.state = 'heavy';
+        f.attackKind = f.crouching ? 'low' : 'high';
+        f.stateTimer = 0.33;
+        sfx.slash();
+      }
+    }
+
+    function resolveHit(attacker, defender, dmg, reach, isHeavy, attackKind) {
+      if (defender.state === 'ko') return;
+      const dist = Math.abs(attacker.x - defender.x);
+      if (dist > reach) return;
+
+      // Клекът избягва високи атаки!
+      if (attackKind === 'high' && defender.crouching && defender.onGround) {
+        addPopup(defender.x, defender.y - 102, 'ИЗБЕГНАТО!', '#38bdf8', 18);
+        return;
+      }
+      // Скокът прескача ниски подсечки!
+      if (attackKind === 'low' && !defender.onGround && (groundY - defender.y) > 36) {
+        addPopup(defender.x, defender.y - 108, 'ПРЕСКОЧЕНО!', '#4ade80', 18);
+        return;
+      }
+
+      const hx = (attacker.x + defender.x) / 2;
+      const hy = attackKind === 'low' ? defender.y - 26 : defender.y - 76 * defender.scale;
+
+      if (defender.blocking) {
+        defender.hp -= Math.max(1, Math.round(dmg * 0.16));
+        defender.vx = attacker.facing * (isHeavy ? 210 : 110);
+        sfx.block();
+        addSparks(hx, hy, '#38bdf8', 9);
+        addPopup(hx, hy - 22, 'БЛОК!', '#38bdf8', 20);
+      } else {
+        let finalDmg = dmg;
+        if (attacker.isPlayer) {
+          combo++;
+          comboTimer = 2.6;
+          finalDmg = Math.round(dmg * (1 + Math.min(combo - 1, 6) * 0.12));
+          score += finalDmg * 5;
+        } else {
+          combo = 0; comboTimer = 0;
+        }
+
+        defender.hp -= finalDmg;
+        defender.state = 'hit';
+        defender.stateTimer = isHeavy ? 0.27 : 0.17;
+        const kb = isHeavy ? (attacker.knockbackHeavy || 360) : 175;
+        defender.vx = attacker.facing * kb;
+
+        hitstop = isHeavy ? 0.055 : 0.028;
+        shake = isHeavy ? 13 : 5;
+        if (isHeavy) sfx.hitHeavy(); else sfx.hitLight();
+        addSparks(hx, hy, isHeavy ? '#ef4444' : '#fde047', isHeavy ? 20 : 11);
+        addTrail(hx, hy, attacker.facing, isHeavy ? 72 : 46, attacker.accent, attackKind === 'low');
+        addPopup(hx, hy - 24, `-${finalDmg}`, isHeavy ? '#ef4444' : '#fde047', isHeavy ? 28 : 21);
+      }
+
+      if (defender.hp <= 0) {
+        defender.hp = 0;
+        defender.state = 'ko';
+        defender.stateTimer = 1.05;
+        sfx.hitHeavy();
+        shake = 16;
+        addSparks(hx, hy, '#ef4444', 28);
+        if (!defender.isPlayer) {
+          score += defender.isBoss ? 1200 : 350;
+          addPopup(defender.x, defender.y - 118, 'К.О.!', '#fbbf24', 38);
+        }
+      }
+      updateHUD();
+    }
+
+    /*************************************************************************
+     * ОБНОВЯВАНЕ (АГРЕСИВЕН AI)
+     *************************************************************************/
+    function update(dt) {
+      time += dt;
+      if (shake > 0) shake = Math.max(0, shake - dt * 36);
+
+      for (const ap of ambientParticles) {
+        ap.x += ap.vx * dt;
+        ap.y += ap.vy * dt;
+        if (ap.y > H + 10) { ap.y = -10; ap.x = Math.random() * (W + 120); }
+        if (ap.x < -10) ap.x = W + 10;
+      }
+
+      if (hitstop > 0) { hitstop -= dt; return; }
+      if (gameState !== 'playing') return;
+
+      if (comboTimer > 0) { comboTimer -= dt; if (comboTimer <= 0) combo = 0; }
+
+      // === ИГРАЧ ===
+      player.animTime += dt;
+      if (player.state !== 'ko') {
+        const mL = keys['KeyA'] || keys['ArrowLeft'] || touch.left;
+        const mR = keys['KeyD'] || keys['ArrowRight'] || touch.right;
+        const wJump = keys['KeyW'] || keys['ArrowUp'] || keys['Space'] || touch.up;
+        const wCrouch = keys['KeyS'] || keys['ArrowDown'] || touch.down;
+        const wBlock = keys['KeyL'] || keys['ShiftLeft'] || keys['ShiftRight'] || touch.block;
+        const wLight = keys['KeyJ'] || keys['KeyZ'] || touch.light;
+        const wHeavy = keys['KeyK'] || keys['KeyX'] || touch.heavy;
+
+        const busy = ['light', 'heavy', 'sweep', 'hit'].includes(player.state);
+        if (!busy) {
+          player.facing = player.x <= enemy.x ? 1 : -1;
+          player.crouching = wCrouch && player.onGround;
+          player.blocking = wBlock && player.onGround && !player.crouching;
+
+          if (player.blocking) {
+            player.state = 'block';
+            player.vx *= 0.65;
+          } else if (player.crouching) {
+            player.state = 'crouch';
+            player.vx *= 0.7;
+            if (wLight) startAttack(player, 'light');
+            else if (wHeavy) startAttack(player, 'sweep');
+          } else {
+            if (mL && !mR) { player.vx = -player.speed; player.state = player.onGround ? 'walk' : 'jump'; }
+            else if (mR && !mL) { player.vx = player.speed; player.state = player.onGround ? 'walk' : 'jump'; }
+            else { player.vx *= 0.72; if (player.onGround) player.state = 'idle'; }
+
+            if (wJump && !jumpLatch && player.onGround) {
+              player.vy = -player.jumpVel;
+              player.onGround = false;
+              player.state = 'jump';
+              addDust(player.x, groundY, 7);
+              sfx.jump();
+            }
+            if (wLight) startAttack(player, 'light');
+            else if (wHeavy) startAttack(player, 'heavy');
+          }
+        } else {
+          player.stateTimer -= dt;
+          if (['light', 'heavy', 'sweep'].includes(player.state) && !player.hitDone && player.stateTimer < 0.14) {
+            player.hitDone = true;
+            const isH = player.state === 'heavy' || player.state === 'sweep';
+            resolveHit(player, enemy, isH ? player.heavyDmg : player.lightDmg, isH ? player.heavyReach : player.lightReach, isH, player.attackKind);
+          }
+          if (player.stateTimer <= 0) player.state = player.onGround ? 'idle' : 'jump';
+        }
+        jumpLatch = wJump;
+      }
+
+      // === АГРЕСИВЕН AI НА ВРАГА ===
+      enemy.animTime += dt;
+      if (enemy.state !== 'ko') {
+        enemy.facing = enemy.x <= player.x ? 1 : -1;
+        const dist = Math.abs(enemy.x - player.x);
+
+        if (enemy.state === 'telegraph') {
+          enemy.stateTimer -= dt;
+          enemy.vx *= 0.68;
+          if (enemy.stateTimer <= 0) {
+            enemy.state = 'heavy';
+            enemy.attackKind = 'high';
+            enemy.stateTimer = 0.34;
+            enemy.hitDone = false;
+            enemy.vx = enemy.facing * 240; // атакува напред!
+            sfx.slash();
+          }
+        } else if (['light', 'heavy', 'sweep', 'hit'].includes(enemy.state)) {
+          enemy.stateTimer -= dt;
+          if (['light', 'heavy', 'sweep'].includes(enemy.state) && !enemy.hitDone && enemy.stateTimer < 0.15) {
+            enemy.hitDone = true;
+            const isH = enemy.state === 'heavy' || enemy.state === 'sweep';
+            resolveHit(enemy, player, isH ? enemy.heavyDmg : enemy.lightDmg, enemy.reach, isH, enemy.attackKind);
+          }
+          if (enemy.stateTimer <= 0) {
+            // 2-hit combo: след бърз удар често следва ниска подсечка или тежък удар
+            if (enemy.state === 'light' && enemy.aiComboStep === 1 && dist < enemy.reach + 24) {
+              enemy.aiComboStep = 0;
+              startAttack(enemy, Math.random() < 0.45 ? 'sweep' : 'heavy');
+            } else {
+              enemy.state = 'idle';
+              enemy.aiTimer = enemy.attackCooldown * (0.65 + Math.random() * 0.5);
+            }
+          }
+        } else {
+          enemy.blocking = false;
+          enemy.crouching = false;
+          enemy.aiTimer -= dt;
+
+          // Наказва, ако играчът е в анимация на удар наблизо
+          const playerWhiffed = ['light', 'heavy', 'sweep'].includes(player.state) && dist < enemy.reach + 15;
+          if (enemy.aiTimer <= 0 || (playerWhiffed && Math.random() < 0.18)) {
+            if (dist < enemy.reach + 6) {
+              const r = Math.random();
+              if (r < 0.38) {
+                enemy.aiComboStep = Math.random() < 0.6 ? 1 : 0;
+                startAttack(enemy, 'light');
+              } else if (r < 0.68) {
+                startAttack(enemy, 'sweep');
+              } else if (r < 0.88) {
+                startAttack(enemy, 'heavy');
+              } else if (r < 0.88 + enemy.blockChance) {
+                enemy.blocking = true;
+                enemy.state = 'block';
+                enemy.aiTimer = 0.28;
+              }
+            } else {
+              // Активно скъсява дистанцията!
+              enemy.vx = enemy.facing * enemy.speed;
+              enemy.state = 'walk';
+            }
+          } else {
+            // Между атаките винаги напредва агресивно към играча
+            if (dist > enemy.reach * 0.82) {
+              enemy.vx = enemy.facing * enemy.speed;
+              enemy.state = 'walk';
+            } else {
+              enemy.vx *= 0.72;
+              enemy.state = 'idle';
+            }
+          }
+        }
+      }
+
+      // Физика на земята и скоковете
+      [player, enemy].forEach(f => {
+        const wasAir = !f.onGround;
+        f.x += f.vx * dt;
+        f.vx *= f.onGround ? 0.85 : 0.96;
+        f.vy += 1720 * dt;
+        f.y += f.vy * dt;
+        if (f.y >= groundY) {
+          f.y = groundY;
+          f.vy = 0;
+          f.onGround = true;
+          if (wasAir) addDust(f.x, groundY, 6);
+        }
+        f.x = Math.max(48, Math.min(W - 48, f.x));
+      });
+
+      // Частици и следи
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const s = sparks[i]; s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 520 * dt; s.life -= dt;
+        if (s.life <= 0) sparks.splice(i, 1);
+      }
+      for (let i = dusts.length - 1; i >= 0; i--) {
+        const d = dusts[i]; d.x += d.vx * dt; d.y += d.vy * dt; d.life -= dt;
+        if (d.life <= 0) dusts.splice(i, 1);
+      }
+      for (let i = trails.length - 1; i >= 0; i--) {
+        trails[i].life -= dt;
+        if (trails[i].life <= 0) trails.splice(i, 1);
+      }
+      for (let i = popups.length - 1; i >= 0; i--) {
+        popups[i].y += popups[i].vy * dt; popups[i].life -= dt;
+        if (popups[i].life <= 0) popups.splice(i, 1);
+      }
+
+      // Смяна на противник / ниво
+      if (player.state === 'ko') {
+        player.stateTimer -= dt;
+        if (player.stateTimer <= 0) endGame(false);
+      } else if (enemy.state === 'ko') {
+        enemy.stateTimer -= dt;
+        if (enemy.stateTimer <= 0) {
+          const lv = LEVELS[levelIdx];
+          if (enemyIdx + 1 < lv.enemies.length) {
+            enemyIdx++;
+            enemy = createFighter(lv.enemies[enemyIdx], W - 110, -1, false);
+            player.hp = Math.min(player.maxHp, player.hp + 25);
+            addPopup(player.x, player.y - 120, '+25 HP', '#4ade80', 22);
+            sfx.gong();
+            updateHUD();
+          } else if (levelIdx + 1 < LEVELS.length) {
+            levelIdx++;
+            enemyIdx = 0;
+            player.x = Math.max(120, W * 0.22);
+            player.hp = Math.min(player.maxHp, player.hp + 45);
+            enemy = createFighter(LEVELS[levelIdx].enemies[0], W - 120, -1, false);
+            sfx.gong();
+            showLevelBanner(levelIdx);
+            updateHUD();
+          } else {
+            endGame(true);
+          }
+        }
+      }
+    }
+
+    /*************************************************************************
+     * РИСУВАНЕ НА АРЕНАТА И СТИКМЕНИТЕ
+     *************************************************************************/
+    function drawBackground() {
+      const lv = LEVELS[levelIdx];
+      const sky = ctx.createLinearGradient(0, 0, 0, groundY);
+      sky.addColorStop(0, lv.skyTop);
+      sky.addColorStop(1, lv.skyBottom);
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, W, H);
+
+      // Слънце / луна
+      const sx = W * 0.5, sy = H * 0.3;
+      ctx.fillStyle = lv.sunColor;
+      ctx.globalAlpha = 0.22;
+      ctx.beginPath(); ctx.arc(sx, sy, Math.min(130, W * 0.14), 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 0.9;
+      ctx.beginPath(); ctx.arc(sx, sy, Math.min(72, W * 0.08), 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
+
+      // Далечни планини
+      ctx.fillStyle = 'rgba(0,0,0,0.34)';
+      ctx.beginPath();
+      ctx.moveTo(0, groundY);
+      ctx.lineTo(W * 0.18, groundY - 190);
+      ctx.lineTo(W * 0.38, groundY - 110);
+      ctx.lineTo(W * 0.56, groundY - 225);
+      ctx.lineTo(W * 0.78, groundY - 130);
+      ctx.lineTo(W, groundY - 175);
+      ctx.lineTo(W, groundY);
+      ctx.closePath();
+      ctx.fill();
+
+      // Тематичен декор
+      if (lv.theme === 'bamboo') {
+        for (let i = 0; i < 14; i++) {
+          const bx = (i / 13) * W;
+          ctx.fillStyle = i % 2 === 0 ? 'rgba(6,40,30,0.7)' : 'rgba(12,60,42,0.5)';
+          ctx.fillRect(bx - 6, 0, 12, groundY);
+        }
+      } else if (lv.theme === 'sunrise' || lv.theme === 'bridge') {
+        const tx = W * 0.5;
+        ctx.fillStyle = '#18181b';
+        ctx.fillRect(tx - 120, groundY - 210, 18, 210);
+        ctx.fillRect(tx + 102, groundY - 210, 18, 210);
+        ctx.fillStyle = '#991b1b';
+        ctx.fillRect(tx - 150, groundY - 216, 300, 18);
+        ctx.fillRect(tx - 130, groundY - 178, 260, 12);
+      } else if (lv.theme === 'storm') {
+        if (Math.sin(time * 9) > 0.96) {
+          ctx.fillStyle = 'rgba(224,242,254,0.18)';
+          ctx.fillRect(0, 0, W, groundY);
+        }
+      }
+
+      // Настилка
+      ctx.fillStyle = lv.groundBody;
+      ctx.fillRect(0, groundY, W, H - groundY);
+      ctx.fillStyle = lv.groundTop;
+      ctx.fillRect(0, groundY, W, 12);
+    }
+
+    function drawStickman(f) {
+      ctx.save();
+      ctx.translate(f.x, f.y);
+
+      // Сянка
+      ctx.fillStyle = 'rgba(0,0,0,0.4)';
+      ctx.beginPath();
+      ctx.ellipse(0, 3, 30 * f.scale, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.scale(f.facing * f.scale, f.scale);
+
+      if (f.state === 'ko') {
+        ctx.rotate(-Math.PI / 2);
+        ctx.translate(-12, 0);
+      }
+
+      const t = f.animTime;
+      const walk = f.state === 'walk' ? Math.sin(t * 15) * 18 : 0;
+      const crouch = f.crouching ? 28 : 0;
+      const breathe = Math.sin(t * 6) * 2;
+      const lw = f.lineWidth || 10;
+
+      // Позиция на ставите
+      const hipY = -46 + crouch;
+      const shoulderY = -92 + crouch + breathe;
+      const headY = shoulderY - 22;
+
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      // Крака
+      ctx.strokeStyle = f.state === 'telegraph' ? '#ef4444' : f.color;
+      ctx.lineWidth = lw;
+      ctx.beginPath();
+      ctx.moveTo(0, hipY);
+      if (f.state === 'sweep') {
+        ctx.lineTo(14, -14); ctx.lineTo(54, -8); // ниска подсечка!
+      } else if (f.state === 'heavy' && !f.hasKatana) {
+        ctx.lineTo(26, -68); ctx.lineTo(58, -76); // висок летящ ритник!
+      } else {
+        ctx.lineTo(12 + walk * 0.5, -24 + crouch * 0.3); ctx.lineTo(18 + walk, -4);
+      }
+      ctx.moveTo(0, hipY);
+      ctx.lineTo(-12 - walk * 0.5, -24 + crouch * 0.3); ctx.lineTo(-18 - walk, -4);
+      ctx.stroke();
+
+      // Торс
+      ctx.beginPath();
+      ctx.moveTo(0, hipY);
+      ctx.lineTo(f.state === 'light' || f.state === 'heavy' ? 8 : 0, shoulderY);
+      ctx.stroke();
+
+      // Ръце
+      const armReach = f.state === 'light' ? 54 : (f.state === 'heavy' ? 60 : (f.state === 'block' ? 24 : 26));
+      const armY = f.state === 'block' ? shoulderY - 14 : (f.state === 'light' ? shoulderY + 4 : shoulderY + 14);
+      ctx.lineWidth = lw * 0.85;
+      ctx.beginPath();
+      ctx.moveTo(0, shoulderY + 4);
+      ctx.lineTo(armReach, armY);
+      ctx.moveTo(0, shoulderY + 4);
+      ctx.lineTo(f.state === 'block' ? 22 : -18, shoulderY + 22);
+      ctx.stroke();
+
+      // Катана за Кенджи и босовете
+      if (f.hasKatana) {
+        ctx.strokeStyle = '#f8fafc';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(armReach, armY);
+        ctx.lineTo(armReach + (f.state === 'heavy' ? 78 : 58), armY - (f.state === 'heavy' ? 12 : 34));
+        ctx.stroke();
+      }
+
+      // Глава
+      ctx.fillStyle = f.state === 'telegraph' ? '#ef4444' : f.color;
+      ctx.beginPath();
+      ctx.arc(f.state === 'light' ? 6 : 2, headY, 15, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Лента / веещ се шал (различава героите!)
+      ctx.strokeStyle = f.accent;
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(-10, headY - 3);
+      ctx.lineTo(14, headY - 3);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(-10, headY - 2);
+      const scarfLen = f.headband === 'scarf' ? 62 : 34;
+      const wave = Math.sin(t * 11) * (f.headband === 'scarf' ? 14 : 7);
+      ctx.quadraticCurveTo(-scarfLen * 0.5, headY - 8 + wave, -scarfLen, headY + 10 - wave * 0.4);
+      ctx.stroke();
+
+      // Светещ ефект при блок
+      if (f.blocking) {
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(24, shoulderY + 12, 34, -0.9, 0.9);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    function draw() {
+      ctx.save();
+      if (shake > 0) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+
+      drawBackground();
+
+      if (player && enemy) {
+        drawStickman(enemy);
+        drawStickman(player);
+      }
+
+      // Следи от удари (motion trails)
+      for (const tr of trails) {
+        ctx.save();
+        ctx.globalAlpha = tr.life / tr.maxLife;
+        ctx.strokeStyle = tr.color;
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        if (tr.isLow) ctx.ellipse(tr.x, tr.y + 8, tr.radius, 12, 0, 0, Math.PI * 2);
+        else ctx.arc(tr.x, tr.y, tr.radius, tr.facing > 0 ? -0.95 : Math.PI - 0.95, tr.facing > 0 ? 0.95 : Math.PI + 0.95);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Прах при скок/приземяване
+      for (const d of dusts) {
+        ctx.save();
+        ctx.globalAlpha = (d.life / d.maxLife) * 0.45;
+        ctx.fillStyle = '#e2e8f0';
+        ctx.beginPath(); ctx.arc(d.x, d.y, d.size, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+
+      // Искри при удар
+      for (const s of sparks) {
+        ctx.save();
+        ctx.globalAlpha = s.life / s.maxLife;
+        ctx.fillStyle = s.color;
+        ctx.beginPath(); ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+
+      // Фонови листа / дъжд
+      ctx.fillStyle = LEVELS[levelIdx].theme === 'storm' ? 'rgba(186,230,253,0.45)' : 'rgba(255,255,255,0.22)';
+      for (const ap of ambientParticles) {
+        ctx.fillRect(ap.x, ap.y, ap.s, LEVELS[levelIdx].theme === 'storm' ? ap.s * 3 : ap.s);
+      }
+
+      // Текстови ефекти
+      ctx.textAlign = 'center';
+      for (const pp of popups) {
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, pp.life * 1.4);
+        ctx.font = `900 ${pp.size}px Russo One, Inter, sans-serif`;
+        ctx.fillStyle = pp.color;
+        ctx.fillText(pp.text, pp.x, pp.y);
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    let lastTs = 0;
+    function loop(ts) {
+      if (!lastTs) lastTs = ts;
+      const dt = Math.min(0.035, (ts - lastTs) / 1000);
+      lastTs = ts;
+      update(dt);
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    /*************************************************************************
+     * МЕНЮ СЪС СТАТИСТИКИ НА ГЕРОИТЕ
+     *************************************************************************/
+    function heroPreviewSvg(h) {
+      const len = h.headband === 'scarf' ? 42 : 24;
+      const kat = h.hasKatana ? `<line x1="68" y1="48" x2="106" y2="20" stroke="#f8fafc" stroke-width="3.5" stroke-linecap="round"/>` : '';
+      return `
+        <svg viewBox="0 0 120 96" class="w-full h-24">
+          <circle cx="54" cy="24" r="11" fill="#0f172a"/>
+          <line x1="44" y1="22" x2="64" y2="22" stroke="${h.accent}" stroke-width="4" stroke-linecap="round"/>
+          <path d="M44 22 Q${44 - len * 0.5} 18 ${44 - len} 32" stroke="${h.accent}" stroke-width="4" fill="none" stroke-linecap="round"/>
+          <line x1="54" y1="35" x2="54" y2="62" stroke="#0f172a" stroke-width="${h.lineWidth}" stroke-linecap="round"/>
+          <line x1="54" y1="42" x2="72" y2="48" stroke="#0f172a" stroke-width="${h.lineWidth * 0.8}" stroke-linecap="round"/>
+          <line x1="54" y1="62" x2="40" y2="86" stroke="#0f172a" stroke-width="${h.lineWidth * 0.9}" stroke-linecap="round"/>
+          <line x1="54" y1="62" x2="70" y2="86" stroke="#0f172a" stroke-width="${h.lineWidth * 0.9}" stroke-linecap="round"/>
+          ${kat}
+        </svg>
+      `;
+    }
+
+    function renderFighterCards() {
+      const container = document.getElementById('fighterCards');
+      container.innerHTML = '';
+      HEROES.forEach(h => {
+        const card = document.createElement('button');
+        card.className = `fighter-card rounded-2xl p-4 text-left flex flex-col gap-2 ${h.id === selectedHeroId ? 'selected' : ''}`;
+        card.innerHTML = `
+          <div class="bg-slate-800/70 rounded-xl p-1 border border-white/10">${heroPreviewSvg(h)}</div>
+          <div>
+            <div class="font-display text-xl text-white">${h.name}</div>
+            <div class="text-[11px] font-bold" style="color:${h.accent}">${h.role}</div>
+            <p class="text-[11px] text-slate-300 mt-1 leading-snug">${h.desc}</p>
+          </div>
+          <div class="space-y-1 text-[10px] font-bold text-slate-300 mt-auto pt-1">
+            <div class="flex justify-between"><span>СКОРОСТ</span><span>${h.stats.speed}</span></div>
+            <div class="h-1.5 bg-slate-900 rounded-full overflow-hidden"><div class="h-full bg-sky-400" style="width:${h.stats.speed}%"></div></div>
+            <div class="flex justify-between"><span>СИЛА</span><span>${h.stats.power}</span></div>
+            <div class="h-1.5 bg-slate-900 rounded-full overflow-hidden"><div class="h-full bg-rose-500" style="width:${h.stats.power}%"></div></div>
+            <div class="flex justify-between"><span>ЖИВОТ</span><span>${h.maxHp}</span></div>
+            <div class="h-1.5 bg-slate-900 rounded-full overflow-hidden"><div class="h-full bg-emerald-400" style="width:${h.stats.hp}%"></div></div>
+          </div>
+        `;
+        card.addEventListener('click', () => {
+          selectedHeroId = h.id;
+          sfx.hitLight();
+          renderFighterCards();
+        });
+        container.appendChild(card);
+      });
+    }
+
+    document.getElementById('btnStart').addEventListener('click', startGame);
+    document.getElementById('btnPlayAgain').addEventListener('click', startGame);
+    document.getElementById('btnRestartPause').addEventListener('click', startGame);
+    document.getElementById('btnSelectHero').addEventListener('click', () => {
+      document.getElementById('endScreen').classList.add('hidden');
+      document.getElementById('startScreen').classList.remove('hidden');
+      gameState = 'menu';
+    });
+    document.getElementById('btnMute').addEventListener('click', () => {
+      sfx.init(); sfx.muted = !sfx.muted;
+      document.getElementById('btnMute').textContent = sfx.muted ? '🔇' : '🔊';
+    });
+    document.getElementById('btnPause').addEventListener('click', () => {
+      if (gameState === 'playing') { gameState = 'paused'; document.getElementById('pauseScreen').classList.remove('hidden'); }
+    });
+    document.getElementById('btnResume').addEventListener('click', () => {
+      gameState = 'playing'; document.getElementById('pauseScreen').classList.add('hidden');
+    });
+
+    window.addEventListener('keydown', (e) => {
+      keys[e.code] = true;
+      if (['Space', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault();
+      if ((e.code === 'KeyP' || e.code === 'Escape') && (gameState === 'playing' || gameState === 'paused')) {
+        gameState = gameState === 'playing' ? 'paused' : 'playing';
+        document.getElementById('pauseScreen').classList.toggle('hidden', gameState === 'playing');
+      }
+    });
+    window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+    function bindTouch(id, prop) {
+      const el = document.getElementById(id);
+      el.addEventListener('touchstart', (e) => { e.preventDefault(); sfx.init(); touch[prop] = true; el.classList.add('pressed'); });
+      el.addEventListener('touchend', (e) => { e.preventDefault(); touch[prop] = false; el.classList.remove('pressed'); });
+      el.addEventListener('touchcancel', () => { touch[prop] = false; el.classList.remove('pressed'); });
+    }
+    bindTouch('tLeft', 'left');
+    bindTouch('tRight', 'right');
+    bindTouch('tUp', 'up');
+    bindTouch('tDown', 'down');
+    bindTouch('tBlock', 'block');
+    bindTouch('tLight', 'light');
+    bindTouch('tHeavy', 'heavy');
+
+    window.onload = function () {
+      document.getElementById('menuBest').textContent = bestScore;
+      renderFighterCards();
+      requestAnimationFrame(loop);
+    };
+  </script>
+</body>
+</html>

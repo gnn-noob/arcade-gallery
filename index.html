@@ -91,6 +91,11 @@
       box-shadow: 0 20px 45px -12px rgba(14, 165, 233, 0.4), 0 0 25px rgba(168, 85, 247, 0.2);
     }
 
+    .card-dojo:hover {
+      border-color: rgba(251, 113, 133, 0.75);
+      box-shadow: 0 20px 45px -12px rgba(244, 63, 94, 0.4), 0 0 25px rgba(245, 158, 11, 0.2);
+    }
+
     .placeholder-card {
       background: rgba(15, 23, 42, 0.42);
       border: 2px dashed rgba(148, 163, 184, 0.35);
@@ -174,7 +179,7 @@
     <header class="text-center mb-10 sm:mb-12">
       <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-sky-500/15 border border-sky-400/35 text-sky-300 text-xs font-bold uppercase tracking-[0.2em] mb-4">
         <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-        Личен Гейм Портал • v1.0
+        Личен Гейм Портал • v1.1
       </div>
 
       <h1 class="font-display text-4xl sm:text-5xl md:text-6xl text-transparent bg-clip-text bg-gradient-to-r from-sky-300 via-white to-amber-300 drop-shadow-[0_4px_24px_rgba(56,189,248,0.35)] leading-tight">
@@ -188,7 +193,7 @@
       <!-- Мини статистика -->
       <div class="mt-6 flex flex-wrap items-center justify-center gap-3 text-xs sm:text-sm">
         <div class="px-4 py-1.5 rounded-xl bg-slate-900/70 border border-white/10 text-slate-200">
-          🎮 <strong class="text-sky-300">3</strong> налични игри
+          🎮 <strong class="text-sky-300">4</strong> налични игри
         </div>
         <div class="px-4 py-1.5 rounded-xl bg-slate-900/70 border border-white/10 text-slate-200">
           🕹️ <strong class="text-emerald-300">2D</strong> и <strong class="text-rose-300">3D</strong> жанрове
@@ -203,10 +208,10 @@
     <section class="mb-8 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
       <div class="flex flex-wrap items-center gap-2" role="tablist" aria-label="Филтри по жанр">
         <button data-filter="all" class="filter-btn active px-4 py-2 rounded-xl border border-white/15 bg-slate-900/65 text-slate-200 text-xs sm:text-sm font-bold">
-          Всички (3)
+          Всички (4)
         </button>
         <button data-filter="2d" class="filter-btn px-4 py-2 rounded-xl border border-white/15 bg-slate-900/65 text-slate-200 text-xs sm:text-sm font-bold">
-          2D Аркада (2)
+          2D Аркада (3)
         </button>
         <button data-filter="3d" class="filter-btn px-4 py-2 rounded-xl border border-white/15 bg-slate-900/65 text-slate-200 text-xs sm:text-sm font-bold">
           3D Екшън (1)
@@ -506,6 +511,68 @@
             </g>
           </svg>
         `
+      },
+      {
+        id: 'stickman-dojo',
+        title: 'Стикмен Доджо',
+        file: 'stickman_dojo.html',
+        category: '2d',
+        genreLabel: '2D Боен екшън',
+        cardClass: 'card-dojo',
+        badgeClass: 'bg-red-500/20 text-red-300 border border-red-400/40',
+        btnClass: 'bg-gradient-to-r from-red-500 to-amber-500 text-white shadow-red-500/25',
+        shortDesc: 'Динамичен бой в стил Karateka с истински стикмени, агресивен AI, 3 различни героя и 6 нива с бос битки.',
+        fullDesc: 'Избери между Кенджи, Акира и Рю и се изправи срещу безмилостни врагове, които комбинират високи и ниски атаки. Премини през 6 различни арени – от входа на доджото до трона на сянката – и победи Майстор Куро и Шогун Зеро.',
+        controlsSummary: 'A-D / Стрелки, S клек, W скок, J/K удар, L блок',
+        controls: [
+          'A / D или ⬅️ / ➡️ — движение наляво и надясно',
+          'S / ⬇️ — приклякане | W / ⬆️ / Space — скок',
+          'J — бърз удар | K — тежък удар / ритник',
+          'L / Shift — блок | Тъч бутони за мобилни'
+        ],
+        features: [
+          '3 различни стикмена: Кенджи, Акира и Рю',
+          '6 последователни нива и 2 бос битки',
+          'Агресивен AI с двойни серии и телеграфи',
+          'Hitstop, motion trails и звукови ефекти'
+        ],
+        svg: `
+          <svg viewBox="0 0 400 220" class="w-full h-full object-cover" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="dSky" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#1a090d"/>
+                <stop offset="100%" stop-color="#3f1018"/>
+              </linearGradient>
+            </defs>
+            <rect width="400" height="220" fill="url(#dSky)"/>
+            <!-- Луна -->
+            <circle cx="290" cy="68" r="46" fill="#be123c" opacity="0.85"/>
+            <!-- Под на доджото -->
+            <rect x="0" y="168" width="400" height="52" fill="#0f0709"/>
+            <line x1="0" y1="168" x2="400" y2="168" stroke="#f43f5e" stroke-width="2" opacity="0.6"/>
+            <!-- Стикмен герой (в удар) -->
+            <g transform="translate(155, 112)" stroke="#f8fafc" stroke-width="6" stroke-linecap="round" fill="none">
+              <circle cx="0" cy="-28" r="11" fill="#f8fafc" stroke="none"/>
+              <path d="M-6 -32 Q-24 -38 -36 -28" stroke="#38bdf8" stroke-width="4"/>
+              <line x1="0" y1="-16" x2="0" y2="18"/>
+              <line x1="0" y1="-6" x2="44" y2="-10"/>
+              <line x1="0" y1="-6" x2="-22" y2="8"/>
+              <line x1="0" y1="18" x2="26" y2="54"/>
+              <line x1="0" y1="18" x2="-26" y2="52"/>
+            </g>
+            <!-- Светкавица от удар -->
+            <path d="M202 102 L222 86 L214 104 L232 100 L212 118" fill="#fde047"/>
+            <!-- Стикмен враг -->
+            <g transform="translate(260, 115)" stroke="#fb7185" stroke-width="6" stroke-linecap="round" fill="none">
+              <circle cx="8" cy="-26" r="11" fill="#fb7185" stroke="none"/>
+              <line x1="4" y1="-14" x2="-4" y2="18"/>
+              <line x1="0" y1="-6" x2="-26" y2="-14"/>
+              <line x1="0" y1="-6" x2="24" y2="6"/>
+              <line x1="-4" y1="18" x2="-22" y2="52"/>
+              <line x1="-4" y1="18" x2="22" y2="50"/>
+            </g>
+          </svg>
+        `
       }
     ];
 
@@ -576,7 +643,7 @@
         grid.appendChild(card);
       });
 
-      // 4-та карта плейсхолдър при показване на всички или без търсене
+      // 5-а карта плейсхолдър при показване на всички или без търсене
       if (activeFilter === 'all' && !q) {
         const placeholder = document.createElement('div');
         placeholder.className = 'placeholder-card rounded-3xl p-8 flex flex-col items-center justify-center text-center min-h-[340px]';
@@ -584,7 +651,7 @@
           <div class="w-16 h-16 rounded-2xl bg-slate-800/80 border border-dashed border-sky-400/50 flex items-center justify-center text-3xl text-sky-300 mb-4">
             ➕
           </div>
-          <h3 class="font-display text-xl text-slate-200 mb-2">Очаквайте скоро... (Игра #4)</h3>
+          <h3 class="font-display text-xl text-slate-200 mb-2">Очаквайте скоро... (Игра #5)</h3>
           <p class="text-sm text-slate-400 max-w-xs leading-relaxed">
             Аркадната галерия тепърва ще се разширява. Следващото ни предизвикателство ще се появи точно тук!
           </p>
